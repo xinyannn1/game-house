@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>學習遊戲屋</title>
+<title>步步學</title>
+<meta name="description" content="陪每個孩子，走出自己的步調。步履雖小，自有遠方。">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1D4ED8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F172A" media="(prefers-color-scheme: dark)">
@@ -11,7 +12,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="學習遊戲屋">
+<meta name="apple-mobile-web-app-title" content="步步學">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -140,6 +141,11 @@ button{cursor:pointer}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:14px}
 .brand h1{color:var(--primary);font-family:var(--font-q);font-size:calc(clamp(30px,4.4vmin,48px) * var(--scale));letter-spacing:.04em}
+.brand-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tagline{margin:0;color:var(--muted);font-family:var(--font-q);font-size:calc(clamp(15px,2vmin,19px) * var(--scale));letter-spacing:.06em;line-height:1.5}
+.tagline span{white-space:nowrap}
+
+@media (max-width:700px){.tagline span{display:block}}
 .logo{width:56px;height:56px;flex:none}
 .top-actions{display:flex;gap:12px;flex-wrap:wrap}
 .lead{margin:0;font-size:calc(clamp(22px,2.8vmin,30px) * var(--scale));color:var(--muted)}
@@ -2315,7 +2321,7 @@ function renderKiosk(){
     })() : k.state === 'loading' ? '<div class="kiosk-card"><p class="kiosk-wait" role="status">正在打開題庫…</p></div>'
     : '<div class="kiosk-card"><p class="kiosk-wait" role="status">'+(k.state === 'offline' ? '目前沒有網路，連上網路後再打開一次。' : '找不到這份題庫，可能已經停止分享。請老師重新產生連結。')+'</p></div>';
   app.innerHTML = '<div class="screen kiosk">'+
-    '<header class="topbar"><div class="brand">'+LOGO+'<h1>學習遊戲屋</h1></div>'+
+    '<header class="topbar"><div class="brand">'+LOGO+'<h1>步步學</h1></div>'+
     '<div class="top-actions">'+(fsSupported()?'<button class="btn ghost" data-act="fullscreen" aria-label="'+(fsEl()?'離開全螢幕':'全螢幕')+'">'+I.full+'<span class="fs-t">'+(fsEl()?'離開全螢幕':'全螢幕')+'</span></button>':'')+'</div></header>'+
     body+
     '<div class="kiosk-foot"><button class="btn small ghost" data-act="kiosk-exit">老師：離開學生模式</button></div></div>';
@@ -2875,7 +2881,7 @@ async function doInstall(){
     '<p>在 iPad、iPhone 請用 <b>Safari</b> 開啟這個網頁，然後：</p><ol class="fs-steps">'+
     '<li>點網址列旁邊的「<b>分享</b>」按鈕（方框加向上箭頭）。</li>'+
     '<li>往下找到「<b>加入主畫面</b>」，點它。</li>'+
-    '<li>按右上角的「<b>加入</b>」。主畫面就會出現「學習遊戲屋」的圖示，打開就是全螢幕。</li></ol>'+
+    '<li>按右上角的「<b>加入</b>」。主畫面就會出現「步步學」的圖示，打開就是全螢幕。</li></ol>'+
     '<p>第一次打開 App 後，請到「老師專區」重新登入一次，題庫才會從雲端同步過來。</p>'+
     '<div class="row-actions"><button class="btn primary" data-act="modal-close">知道了</button></div></div>';
   app.appendChild(back);
@@ -2959,7 +2965,7 @@ function homeBandRow(){
   return '<div class="frow"><span class="flabel">年級</span><div class="chips" role="group" aria-label="年級">'+BANDS.map(x => homeChip('fBand', x[0], x[0], st.fBand)).join('')+'</div></div>';
 }
 function homeTop(){
-  return '<header class="topbar"><div class="brand">'+LOGO+'<h1>學習遊戲屋</h1></div>'+
+  return '<header class="topbar"><div class="brand">'+LOGO+'<div class="brand-t"><h1>步步學</h1><p class="tagline"><span>陪每個孩子，走出自己的步調。</span><span>步履雖小，自有遠方。</span></p></div></div>'+
     '<div class="top-actions">'+(canInstall()?'<button class="btn ghost" data-act="install">'+I.download+'<span class="fs-t">安裝到主畫面</span></button>':'')+(fsSupported()?'<button class="btn ghost" data-act="fullscreen" aria-label="'+(fsEl()?'離開全螢幕':'全螢幕')+'">'+I.full+'<span class="fs-t">'+(fsEl()?'離開全螢幕':'全螢幕')+'</span></button>':'')+
     '<button class="btn secondary" data-act="teacher">老師專區</button></div></header>';
 }
