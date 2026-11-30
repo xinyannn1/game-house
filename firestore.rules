@@ -72,6 +72,37 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.ownerUid == me();
     }
 
+    // 共享班級：同班老師（最多 20 位，用 Gmail）共用學生名單與作答紀錄
+    match /classes/{cid} {
+      function member() { return resource.data.ownerUid == me() || (verified() && myEmail() in resource.data.members); }
+      allow get: if signedIn() && (resource == null || member());
+      allow list: if signedIn() && member();
+      allow create: if signedIn() && request.resource.data.ownerUid == me() && cid.matches(me() + '_.+')
+        && request.resource.data.members is list && request.resource.data.members.size() <= 20;
+      allow update: if signedIn() && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.members is list && request.resource.data.members.size() <= 20 && (
+        // 建立班級的老師：什麼都能改
+        resource.data.ownerUid == me()
+        // 同班老師：改學生名單（代號、頭像、組別），不能改班級名稱與老師名單
+        || (verified() && myEmail() in resource.data.members
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['students', 'updatedAt', 'updatedBy']))
+        // 同班老師：退出（只能把自己從名單拿掉）
+        || (verified() && myEmail() in resource.data.members
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'updatedAt'])
+          && request.resource.data.members == resource.data.members.removeAll([myEmail()])));
+      allow delete: if signedIn() && resource.data.ownerUid == me();
+      // 作答紀錄：每位老師各寫自己的（編號＝老師編號_年-月），同班老師都能讀
+      match /records/{rid} {
+        function cls() { return get(/databases/$(database)/documents/classes/$(cid)).data; }
+        function inClass() { return exists(/databases/$(database)/documents/classes/$(cid))
+          && (cls().ownerUid == me() || (verified() && myEmail() in cls().members)); }
+        allow read: if signedIn() && inClass();
+        allow create, update: if signedIn() && rid.matches(me() + '_.+') && inClass();
+        allow delete: if signedIn() && (rid.matches(me() + '_.+')
+          || (exists(/databases/$(database)/documents/classes/$(cid)) && cls().ownerUid == me()));
+      }
+    }
+
     // 分享給指定老師的通知（依對方的 Gmail 分資料夾）
     match /shareTo/{email}/items/{sid} {
       allow read, delete: if signedIn() && (myEmail() == email || resource.data.ownerUid == me());
