@@ -567,6 +567,9 @@ async function publishSamples(){
   let n = 0;
   say('發布中…（共 ' + list.length + ' 份）');
   try{
+    // 主管理員有好幾位時，內建範例只放在第一位發布的人名下，避免題庫廣場出現兩份
+    const ex = await fs.getDocs(fs.query(fs.collection(db, 'shared'), fs.where('official', '==', true), fs.limit(50)));
+    if(ex.docs.some(d => d.data().ownerUid !== user.uid)){ say('內建範例已經由另一位主管理員發布過了，請由那位主管理員按這個按鈕更新。', true); return; }
     for(const s of list){
       const setId = 'sx-' + hash(s.name).replace(/[^a-z0-9]/g, '');
       const copy = JSON.parse(JSON.stringify(s)); copy.sample = false;
@@ -591,7 +594,7 @@ function paintAdmins(el, tabs){
     '<p class="cloud-msg' + (hub.flash && hub.flash.warn ? ' warn' : '') + '" role="status">' + esc(hub.flash ? hub.flash.txt : '') + '</p>' +
     (hub.loading ? '<p class="cloud-note">讀取中…</p>' : hub.err ? '<p class="cloud-note warn">' + esc(hub.err) + '</p>' :
     '<ul class="cloud-admins">' +
-      '<li><span><b>主管理員</b>' + (isOwner ? '　' + esc(myEmail()) : '') + '</span><span class="cloud-tag">固定，不能移除</span></li>' +
+      '<li><span><b>主管理員</b>' + (isOwner ? '　' + esc(myEmail()) + '（您）' : '') + '</span><span class="cloud-tag">寫在安全規則裡，不能在這裡移除</span></li>' +
       list.map(e => '<li><span>' + esc(e) + (e === myEmail() ? '（您）' : '') + '</span>' + (isOwner ? '<button class="btn small danger" data-cloud="adm-del" data-email="' + esc(e) + '" aria-label="移除管理員 ' + esc(e) + '">移除</button>' : '') + '</li>').join('') +
     '</ul>' + (list.length ? '' : '<p class="cloud-note">目前只有主管理員。</p>') +
     (isOwner ? '<div class="cloud-find cloud-add"><input type="email" id="cloud-admin-in" placeholder="輸入要加入的老師 Gmail" aria-label="新增管理員的 Gmail" autocomplete="off"><button class="btn small blue" data-cloud="adm-add">＋ 新增管理員</button></div>' : ''));

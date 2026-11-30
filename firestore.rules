@@ -5,8 +5,8 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
     function myEmail() { return request.auth.token.email.lower(); }
     function verified() { return signedIn() && request.auth.token.email_verified == true; }
-    // 主管理員（不能被移除）：發布到 Firebase 時，把下面的信箱換成主管理員的 Gmail
-    function isOwner() { return verified() && myEmail() == 'admin@example.com'; }
+    // 主管理員（不能被移除，可以有好幾位）：發布到 Firebase 時，把下面的信箱換成主管理員的 Gmail
+    function isOwner() { return verified() && myEmail() in ['admin@example.com', 'admin2@example.com']; }
     // 管理員：主管理員，加上網站「管理員名單」裡的人（存在 config/admins）
     function isAdmin() {
       return isOwner() || (verified() && exists(/databases/$(database)/documents/config/admins)
