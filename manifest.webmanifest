@@ -1,7 +1,7 @@
 {
-  "name": "學習遊戲屋",
-  "short_name": "學習遊戲屋",
-  "description": "給特教老師與資源班學生的互動教學遊戲",
+  "name": "步步學",
+  "short_name": "步步學",
+  "description": "陪伴每個孩子，走出自己的步調。步履雖小，自有遠方。",
   "lang": "zh-Hant-TW",
   "start_url": "./",
   "scope": "./",

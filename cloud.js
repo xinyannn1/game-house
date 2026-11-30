@@ -1,4 +1,4 @@
-// 學習遊戲屋：老師 Google 登入與雲端題庫（第一版）
+// 步步學：老師 Google 登入與雲端題庫（第一版）
 // 題庫照舊先存在這台裝置；老師登入後，會自動備份到雲端，換一台電腦或平板登入也能拿到同一份題庫。
 // 雲端資料放在 Firebase（Google 的服務），每位老師只能讀寫自己的資料（見 firestore.rules）。
 import { firebaseConfig } from './firebase-config.js';
@@ -501,7 +501,7 @@ function paintHub(){
     (hub.tab !== 'admin' ? '<div class="cloud-find"><input type="search" id="cloud-kw" data-cloudf="kw" value="' + esc(hub.kw) + '" placeholder="搜尋題庫名稱、標籤或作者" aria-label="搜尋">' +
       sel('subj', hub.subj, g.SUBJECTS.map(x => x[0]), '全部科目') + sel('grade', hub.grade, g.GRADES, '全部年級') + '</div>' : '') +
     '<p class="cloud-msg' + (hub.flash && hub.flash.warn ? ' warn' : '') + '" role="status">' + esc(hub.flash ? hub.flash.txt : '') + '</p>' +
-    (hub.tab === 'admin' && isOwner ? '<div class="cloud-admin-tools"><p class="cloud-note">內建範例題庫放在題庫廣場，作者顯示「學習遊戲屋」。網站新增範例後，按這裡更新。</p><button class="btn small secondary" data-cloud="adm-samples">發布／更新內建範例到題庫廣場</button></div>' : '') +
+    (hub.tab === 'admin' && isOwner ? '<div class="cloud-admin-tools"><p class="cloud-note">內建範例題庫放在題庫廣場，作者顯示「步步學」。網站新增範例後，按這裡更新。</p><button class="btn small secondary" data-cloud="adm-samples">發布／更新內建範例到題庫廣場</button></div>' : '') +
     (hub.loading ? '<p class="cloud-note">讀取中…</p>' : hub.err ? '<p class="cloud-note warn">' + esc(hub.err) + '</p>' :
       list.length ? '<div class="cloud-list">' + list.map(cardHTML).join('') + '</div>' :
       '<p class="cloud-note">' + (hub.items.length ? '沒有符合的題庫，請換一個關鍵字、科目或年級。' : empty) + '</p>');
@@ -572,7 +572,7 @@ async function publishSamples(){
       const copy = JSON.parse(JSON.stringify(s)); copy.sample = false;
       const j = JSON.stringify(copy);
       const c = {json: j, name: s.name || '', subject: s.subject || '', grade: s.grade || '', tags: Array.isArray(s.tags) ? s.tags : [],
-        qn: Array.isArray(s.questions) ? s.questions.length : 0, ownerUid: user.uid, ownerName: '學習遊戲屋', official: true,
+        qn: Array.isArray(s.questions) ? s.questions.length : 0, ownerUid: user.uid, ownerName: '步步學', official: true,
         setId, visibility: 'public', updatedAt: now - n};
       const ref = fs.doc(db, 'shared', user.uid + '_' + setId), cur = await fs.getDoc(ref);
       if(cur.exists()) await fs.updateDoc(ref, c); else await fs.setDoc(ref, Object.assign({}, c, {hidden: false, reports: 0, copies: 0}));
