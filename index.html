@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>步步學</title>
-<meta name="description" content="陪每個孩子，走出自己的步調。步履雖小，自有遠方。">
+<meta name="description" content="陪伴每個孩子，走出自己的步調。步履雖小，自有遠方。">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1D4ED8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F172A" media="(prefers-color-scheme: dark)">
@@ -2965,7 +2965,7 @@ function homeBandRow(){
   return '<div class="frow"><span class="flabel">年級</span><div class="chips" role="group" aria-label="年級">'+BANDS.map(x => homeChip('fBand', x[0], x[0], st.fBand)).join('')+'</div></div>';
 }
 function homeTop(){
-  return '<header class="topbar"><div class="brand">'+LOGO+'<div class="brand-t"><h1>步步學</h1><p class="tagline"><span>陪每個孩子，走出自己的步調。</span><span>步履雖小，自有遠方。</span></p></div></div>'+
+  return '<header class="topbar"><div class="brand">'+LOGO+'<div class="brand-t"><h1>步步學</h1><p class="tagline"><span>陪伴每個孩子，走出自己的步調。</span><span>步履雖小，自有遠方。</span></p></div></div>'+
     '<div class="top-actions">'+(canInstall()?'<button class="btn ghost" data-act="install">'+I.download+'<span class="fs-t">安裝到主畫面</span></button>':'')+(fsSupported()?'<button class="btn ghost" data-act="fullscreen" aria-label="'+(fsEl()?'離開全螢幕':'全螢幕')+'">'+I.full+'<span class="fs-t">'+(fsEl()?'離開全螢幕':'全螢幕')+'</span></button>':'')+
     '<button class="btn secondary" data-act="teacher">老師專區</button></div></header>';
 }
