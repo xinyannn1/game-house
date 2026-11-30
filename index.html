@@ -175,6 +175,22 @@ button{cursor:pointer}
 .qrow .seg button{min-height:60px;min-width:84px}
 @media (max-width:600px){ .play-top .qlabel{display:none} }
 .empty{padding:32px;border:3px dashed var(--line);border-radius:var(--radius);color:var(--muted);text-align:center}
+.gate-hold{position:relative;overflow:hidden;width:100%;min-height:96px;font-size:calc(24px * var(--scale));touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.gate-fill{position:absolute;inset:0;background:var(--primary-soft);transform:scaleX(0);transform-origin:left;pointer-events:none}
+.gate-hold.holding .gate-fill{transform:scaleX(1);transition:transform var(--gate-ms) linear}
+.gate-t{position:relative;pointer-events:none}
+#gate-pin{font-size:28px;letter-spacing:.4em;text-align:center;min-height:60px}
+.gate-msg{min-height:1.4em;color:var(--danger) !important;font-weight:700}
+.gate-forgot summary{cursor:pointer;color:var(--muted);min-height:44px;display:flex;align-items:center}
+.gate-forgot .gate-hold{min-height:64px;font-size:calc(18px * var(--scale));margin-top:8px}
+.gate-pin-set{margin-top:10px;max-width:260px}
+.undo-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;margin:8px 0;border-radius:16px;background:var(--accent-soft);color:var(--ink);font-weight:700}
+.trash-row{margin-top:16px}
+.trash-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow:auto}
+.trash-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:2px solid var(--line);border-radius:16px}
+.trash-item small{display:block;color:var(--muted)}
+.trash-item .acts{display:flex;gap:8px}
+.demo-h{margin:20px 0 4px;font-size:calc(22px * var(--scale))}
 
 /* 遊戲畫面 */
 .play{display:grid;grid-template-rows:auto auto auto 1fr auto;gap:clamp(10px,1.8vmin,22px)}
@@ -265,6 +281,7 @@ img.q-pic{width:auto;max-height:22vh;max-width:min(100%,420px);border-radius:14p
 .rec-row .rname{font-weight:700;min-width:6em}
 .rec-row .rstate{color:var(--muted);flex:1 1 8em}
 .rec-row .rstate.has{color:var(--correct-deep);font-weight:700}
+.rec-live{animation:recPulse 1.2s ease-in-out infinite}@keyframes recPulse{50%{box-shadow:0 0 0 6px rgba(185,28,28,.25)}}:root[data-reduce="1"] .rec-live,:root.reduce .rec-live{animation:none}@media (prefers-reduced-motion: reduce){.rec-live{animation:none}}
 .voice-note{margin:0;padding:12px 16px;border-radius:12px;background:var(--hint-bg);color:var(--hint-ink)}
 .q-text{text-wrap:wrap}
 .q-text.fit-line,.opt .label.fit-line,.bubble .msg.fit-line{white-space:nowrap;text-wrap:nowrap}
@@ -383,6 +400,7 @@ td.st.ok{color:var(--correct)} td.st.bad{color:var(--danger)}
 .rec-sum{display:flex;gap:8px;flex-wrap:wrap}
 .lv{display:inline-block;padding:0 10px;border-radius:999px;border:2px solid var(--line);font-size:calc(14px * var(--scale));white-space:nowrap;margin:2px}
 .lv.l0{border-color:var(--correct);color:var(--correct)}
+details.lv{vertical-align:top}details.lv summary{cursor:pointer;list-style:none;min-height:28px}details.lv summary::-webkit-details-marker{display:none}details.lv[open]{white-space:normal;border-radius:14px}.lv-q{display:block;color:var(--ink);padding:2px 0 6px}
 .lv.l3{border-color:var(--accent);color:var(--accent)}
 
 /* 首頁：選遊戲 */
@@ -1468,7 +1486,7 @@ const qq = (text,image,hint,options,pair) => ({id:uid(),text,image:image||'',hin
 // 是非題：tf 是正確答案（true＝對）；options 留著，切回選擇題時不會遺失
 const qtf = (text,image,hint,ans) => ({id:uid(),kind:'tf',text,image:image||'',hint:hint||'',tf:!!ans,options:[o('','',1),o('',''),o('','')]});
 const isTF = q => q.kind === 'tf';
-function defaultSettings(){ return {size:'L',autoRead:true,hintRead:true,useRec:true,rate:'normal',sound:true,reduce:false,shuffle:true,matchN:'4',sortN:'4',memN:'grow',memPeek:'manual',memKind:'pair',labelN:'5',sentMode:'auto',sentFirst:'auto',boxN:'12',boxMode:'box',students:'',optSpeak:true,zhuyin:true,theme:'auto',voice:'claude',cVoice:'buttery',dVoice:'female',fSubj:'全部',fBand:'全部',fTag:'全部',game:'pick'}; }
+function defaultSettings(){ return {size:'L',autoRead:true,hintRead:true,useRec:true,rate:'normal',sound:true,reduce:false,shuffle:true,matchN:'4',sortN:'4',memN:'grow',memPeek:'manual',memKind:'pair',labelN:'5',sentMode:'auto',sentFirst:'auto',boxN:'12',boxMode:'box',students:'',gate:'hold',gatePin:'',optSpeak:true,zhuyin:true,theme:'auto',voice:'claude',cVoice:'buttery',dVoice:'female',fSubj:'全部',fBand:'全部',fTag:'全部',game:'pick'}; }
 function sampleSets(){
   return [
     {id:uid(),name:'校園生活好習慣',subject:'社會',grade:'低年級',sample:true,questions:[
@@ -2104,6 +2122,7 @@ function load(){
   // 範例題庫「校園生活好習慣」歸到社會
   store.sets.forEach(x => { if(x.sample && x.name === '校園生活好習慣' && x.subject !== '社會') x.subject = '社會'; });
   store.records = Array.isArray(store.records) ? store.records : [];
+  pruneTrash();
   store.sets.forEach(x => { if(x.tags !== undefined) x.tags = Array.isArray(x.tags) ? [...new Set(x.tags.map(normTag).filter(Boolean))].slice(0, TAG_MAX) : []; });
   // 年級只留低／中／高年級與不分年級，舊題庫自動對應
   store.sets.forEach(x => { x.grade = normGrade(x.grade); });
@@ -2161,7 +2180,10 @@ function dropPristineSamples(){
   store.sets.forEach(x => { if(x.sample) x.sample = false; });
 }
 function save(){
-  try{ localStorage.setItem(KEY, JSON.stringify(store)); storageOK = true; storageMsg=''; setStatus('已自動儲存在這台裝置。'); if(window.cloudSync) window.cloudSync.changed(); return true; }
+  // 空間不夠時，先丟掉最舊的「最近刪除」再試
+  const write = () => { for(;;){ try{ localStorage.setItem(KEY, JSON.stringify(store)); return; }
+    catch(e){ if(store.trash && store.trash.length && e && (e.name==='QuotaExceededError' || e.code===22)){ store.trash.pop(); continue; } throw e; } } };
+  try{ write(); storageOK = true; storageMsg=''; setStatus('已自動儲存在這台裝置。'); if(window.cloudSync) window.cloudSync.changed(); return true; }
   catch(e){
     storageOK = false;
     storageMsg = (e && (e.name==='QuotaExceededError' || e.code===22)) ? '儲存空間已滿，請刪除一些上傳的圖片後再試。' : '這個瀏覽器無法儲存題目，關閉頁面後新增的題目會消失。';
@@ -2172,7 +2194,13 @@ let saveTimer = null;
 function saveSoon(){ setStatus('儲存中…'); clearTimeout(saveTimer); saveTimer = setTimeout(save, 500); }
 function setStatus(msg, warn){ const el = document.getElementById('save-status'); if(el){ el.textContent = msg; el.classList.toggle('warn', !!warn); } }
 
-const getSet = id => store.sets.find(s => s.id === id);
+const getSet = id => store.sets.find(s => s.id === id) || (demoCache || []).find(s => s.id === id);
+// 試玩範例：新裝置還沒有任何題庫時，首頁先放幾份內建範例可以直接玩（不放進「我的題庫」、不用網路）
+let demoCache = null;
+function demoSets(){
+  if(!demoCache) demoCache = freshSamples().map((x, i) => Object.assign(x, {id: 'demo-' + i, sample: false, demo: true}));
+  return demoCache;
+}
 const subjKey = s => (SUBJECTS.find(x => x[0]===s)||['','life'])[1];
 const optFilled = op => !!(String(op.text||'').trim() || op.image);
 function qIssues(q){
@@ -2526,7 +2554,7 @@ const AudioDB = (() => {
     return dbp;
   }
   function tx(mode, fn){ return open().then(db => new Promise((res, rej) => { const t = db.transaction('clips', mode), req = fn(t.objectStore('clips')); t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); })); }
-  return { put:(id,blob) => tx('readwrite', st => st.put(blob, id)), get:id => tx('readonly', st => st.get(id)), del:id => tx('readwrite', st => st.delete(id)) };
+  return { put:(id,blob) => tx('readwrite', st => st.put(blob, id)), get:id => tx('readonly', st => st.get(id)), del:id => tx('readwrite', st => st.delete(id)), clear:() => tx('readwrite', st => st.clear()) };
 })();
 const clipURLs = new Map();
 function clipURL(id){
@@ -2671,7 +2699,9 @@ function toggleSpeech(btn, srcFn){
 (async () => {
   try{
     let waited = 0;
-    while(!(window.claude && typeof window.claude.use === 'function') && waited < 8000){ await new Promise(r => setTimeout(r, 100)); waited += 100; }
+    // 正式網址（GitHub Pages）沒有 Claude 的語音與下載介面，不用等；只有放在 Claude 頁面裡時才等它準備好
+    const framed = (() => { try{ return window.parent !== window; }catch(e){ return true; } })();
+    while(framed && !(window.claude && typeof window.claude.use === 'function') && waited < 8000){ await new Promise(r => setTimeout(r, 100)); waited += 100; }
     if(!(window.claude && typeof window.claude.use === 'function')){ ttsCheck = 'none'; if(ui.screen === 'teacher') render(); return; }
     const [t, d] = await Promise.all([claude.use('tts').catch(() => null), claude.use('downloads').catch(() => null)]);
     dl = d || null;
@@ -2769,7 +2799,7 @@ function render(){
   else if(ui.screen==='end') renderEnd();
   else renderTeacher();
 }
-function go(screen){ memClear(); boxStop(); stopSpeech(); document.querySelectorAll('.celebrate').forEach(n => n.remove()); ui.screen = screen; render(); window.scrollTo(0,0); }
+function go(screen){ recStop(); memClear(); boxStop(); stopSpeech(); document.querySelectorAll('.celebrate').forEach(n => n.remove()); ui.screen = screen; render(); window.scrollTo(0,0); }
 
 /* ---------- 首頁 ---------- */
 function renderHome(onlySets){
@@ -2784,26 +2814,30 @@ function renderHome(onlySets){
     (homeTags.length ? '<select data-fs="fTag" aria-label="標籤">'+['全部'].concat(homeTags).map(v => opt(v, v==='全部'?'全部標籤':'#'+v, st.fTag||'全部')).join('')+'</select>' : '')+
   '</div>';
   const anyPlayable = store.sets.some(s => playable(s).length || sortOK(s) || labelOK(s) || sentOK(s) || boxOK(s) || sceneOK(s) || listenOK(s) || spotOK(s) || traceOK(s) || spellOK(s));
-  const cards = store.sets.map(s => {
+  const card = (s, demo) => {
     if(!gameOK(s, st.game)) return '';
     const n = gameCount(s, st.game);
-    if(st.fSubj !== '全部' && s.subject !== st.fSubj) return '';
-    if(!inBand(s.grade, st.fBand)) return '';
-    if(st.fTag && st.fTag !== '全部' && !setTags(s).includes(st.fTag)) return '';
-    if(!homeTextOK(s)) return '';
+    if(!demo){
+      if(st.fSubj !== '全部' && s.subject !== st.fSubj) return '';
+      if(!inBand(s.grade, st.fBand)) return '';
+      if(st.fTag && st.fTag !== '全部' && !setTags(s).includes(st.fTag)) return '';
+      if(!homeTextOK(s)) return '';
+    }
     return '<button class="set-card" data-act="play" data-id="'+s.id+'">'+
       '<span class="chip subj-'+subjKey(s.subject)+'">'+esc(s.subject)+'</span>'+
       '<span class="set-name">'+esc(s.name)+'</span>'+
       (setTags(s).length ? '<span class="set-tags">'+setTags(s).map(t => '#'+esc(t)).join('　')+'</span>' : '')+
       '<span class="set-meta">'+esc(s.grade)+'・'+n+(st.game==='match'?' 組':st.game==='mem'?' 對':st.game==='sort'?' 張卡片':st.game==='label'?' 個標示':st.game==='spot'?' 處':st.game==='trace'||st.game==='spell'?' 個':st.game==='sent'?' 句':st.game==='box'?' 張卡片':st.game==='scene'?' 個情境':' 題')+'</span>'+
-      '<span class="set-go game-btn g-'+esc(st.game)+'">'+gameIcon(st.game)+'開始玩「'+gameName(st.game)+'」'+I.next+'</span></button>';
-  }).join('');
+      '<span class="set-go game-btn g-'+esc(st.game)+'">'+gameIcon(st.game)+(demo ? '試玩「' : '開始玩「')+gameName(st.game)+'」'+I.next+'</span></button>';
+  };
+  const cards = store.sets.map(s => card(s)).join('');
+  const demoCards = anyPlayable ? '' : demoSets().filter(s => gameOK(s, st.game)).slice(0, 3).map(s => card(s, true)).join('');
   const games = '<div class="games" role="group" aria-label="選擇遊戲">'+GAMES.map(g =>
     '<button class="game-card g-'+g[0]+'" data-act="game" data-v="'+g[0]+'" aria-pressed="'+(st.game===g[0])+'">'+
     '<span class="g-ico">'+gameSvg(g[0])+'</span>'+
     '<span class="g-txt"><span class="g-name">'+g[1]+'</span><span class="g-desc">'+g[2]+'</span></span>'+
     '<span class="g-on">'+I.check+'選這個</span></button>').join('')+'</div>';
-  const setsHTML = (cards ? '<div class="set-grid">'+cards+'</div>' : '<div class="empty">'+(anyPlayable ? (st.game==='spell' ? '這個分類沒有可以玩拼字母／拼注音的題庫（需要拼字資料）。請換一個科目或年級，或請老師在題庫裡加入拼字資料。' : st.game==='trace' ? '這個分類沒有可以玩描字的題庫（需要描字資料）。請換一個科目或年級，或請老師在題庫裡加入描字資料。' : st.game==='spot' ? '這個分類沒有可以玩找不同的題庫（需要找不同資料）。請換一個科目或年級，或請老師在題庫裡加入找不同資料。' : st.game==='listen' ? '這個分類沒有可以玩聽音找圖的題庫（需要選擇題，正確答案和錯誤選項都要有圖片）。請換一個科目或年級。' : st.game==='scene' ? '這個分類沒有可以玩情境選擇的題庫（需要情境資料，或社會、生活教育、特殊需求的選擇題）。請換一個科目或年級。' : st.game==='box' ? '這個分類沒有可以玩開箱與轉盤的題庫（需要開箱卡片）。請換一個科目或年級，或請老師在題庫裡加入開箱卡片。' : st.game==='sent' ? '這個分類沒有可以玩句子排排看的題庫（需要句子資料）。請換一個科目或年級，或請老師在題庫裡加入句子資料。' : st.game==='match' ? '這個分類沒有可以玩配對連連看的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='mem' ? '這個分類沒有可以玩翻牌記憶的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='label' ? '這個分類沒有可以玩圖解標示的題庫（需要底圖和標示）。請換一個科目或年級，或請老師在題庫裡加入標示資料。' : st.game==='sort' ? '這個分類沒有可以玩分類放放看的題庫（需要設定類別和卡片）。請換一個科目或年級，或請老師在題庫裡加入分類資料。' : '這個分類還沒有題庫。請換一個科目或年級，或請老師到「老師專區」新增。') : '還沒有可以玩的題庫。請老師到「題庫廣場」挑現成的題庫，或到「老師專區」自己新增。'+'<div class="row-actions empty-acts"><button class="btn blue" data-cloud="hub" data-tab="plaza">到題庫廣場挑題庫</button></div>')+'</div>');
+  const setsHTML = (demoCards ? '<h2 class="demo-h">試玩範例</h2><p class="note">這台裝置還沒有題庫，先用內建範例玩玩看。範例不會放進「我的題庫」；想修改或要更多題庫，請到「題庫廣場」複製。</p><div class="set-grid">'+demoCards+'</div>' : '')+(cards ? '<div class="set-grid">'+cards+'</div>' : '<div class="empty">'+(anyPlayable ? (st.game==='spell' ? '這個分類沒有可以玩拼字母／拼注音的題庫（需要拼字資料）。請換一個科目或年級，或請老師在題庫裡加入拼字資料。' : st.game==='trace' ? '這個分類沒有可以玩描字的題庫（需要描字資料）。請換一個科目或年級，或請老師在題庫裡加入描字資料。' : st.game==='spot' ? '這個分類沒有可以玩找不同的題庫（需要找不同資料）。請換一個科目或年級，或請老師在題庫裡加入找不同資料。' : st.game==='listen' ? '這個分類沒有可以玩聽音找圖的題庫（需要選擇題，正確答案和錯誤選項都要有圖片）。請換一個科目或年級。' : st.game==='scene' ? '這個分類沒有可以玩情境選擇的題庫（需要情境資料，或社會、生活教育、特殊需求的選擇題）。請換一個科目或年級。' : st.game==='box' ? '這個分類沒有可以玩開箱與轉盤的題庫（需要開箱卡片）。請換一個科目或年級，或請老師在題庫裡加入開箱卡片。' : st.game==='sent' ? '這個分類沒有可以玩句子排排看的題庫（需要句子資料）。請換一個科目或年級，或請老師在題庫裡加入句子資料。' : st.game==='match' ? '這個分類沒有可以玩配對連連看的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='mem' ? '這個分類沒有可以玩翻牌記憶的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='label' ? '這個分類沒有可以玩圖解標示的題庫（需要底圖和標示）。請換一個科目或年級，或請老師在題庫裡加入標示資料。' : st.game==='sort' ? '這個分類沒有可以玩分類放放看的題庫（需要設定類別和卡片）。請換一個科目或年級，或請老師在題庫裡加入分類資料。' : '這個分類還沒有題庫。請換一個科目或年級，或請老師到「老師專區」新增。') : (demoCards ? '想要更多題庫？請老師到「題庫廣場」挑現成的題庫，或到「老師專區」自己新增。' : '還沒有可以玩的題庫。請老師到「題庫廣場」挑現成的題庫，或到「老師專區」自己新增。')+'<div class="row-actions empty-acts"><button class="btn blue" data-cloud="hub" data-tab="plaza">到題庫廣場挑題庫</button></div>')+'</div>');
   if(onlySets){ const el = document.getElementById('home-sets'); if(el) el.innerHTML = setsHTML; return; }
   app.innerHTML = '<div class="screen home">'+
     '<header class="topbar"><div class="brand">'+LOGO+'<h1>學習遊戲屋</h1></div>'+
@@ -6135,8 +6169,58 @@ function setRowHTML(s){
 }
 function setListHTML(){
   return '<div class="row-actions set-head"><h2>我的題庫</h2><button class="btn primary" data-act="new-pick">＋ 新增題庫</button><button class="btn secondary" data-act="sets-help" aria-label="題庫說明">說明</button></div>'+
+    (ui.lastDel && (store.trash||[]).some(x => x.set.id === ui.lastDel.id) ? '<div class="undo-bar" role="status"><span>已刪除「'+esc(ui.lastDel.name || '未命名')+'」。</span><button class="btn small primary" data-act="trash-restore" data-id="'+esc(ui.lastDel.id)+'">復原</button></div>' : '')+
     findBarHTML()+
-    '<div class="t-list" id="t-list">'+setRowsHTML()+'</div>';
+    '<div class="t-list" id="t-list">'+setRowsHTML()+'</div>'+
+    ((store.trash||[]).length ? '<div class="row-actions trash-row"><button class="btn secondary" data-act="trash-open">'+I.x+'最近刪除（'+store.trash.length+'）</button></div>' : '');
+}
+/* 最近刪除：刪掉的題庫先放在這台裝置 30 天，可以復原 */
+const TRASH_DAYS = 30, TRASH_MAX = 30;
+function toTrash(set){
+  if(!set) return;
+  store.trash = (store.trash || []).filter(x => x.set.id !== set.id);
+  store.trash.unshift({at: Date.now(), set: JSON.parse(JSON.stringify(set))});
+  store.trash = store.trash.slice(0, TRASH_MAX);
+}
+function pruneTrash(){
+  const cut = Date.now() - TRASH_DAYS * 864e5;
+  store.trash = (Array.isArray(store.trash) ? store.trash : []).filter(x => x && x.set && x.at > cut);
+}
+function restoreTrash(id){
+  const i = (store.trash || []).findIndex(x => x.set.id === id); if(i < 0) return null;
+  const set = store.trash.splice(i, 1)[0].set;
+  if(store.sets.some(x => x.id === set.id)) set.id = uid();
+  store.sets.push(set);
+  if(ui.lastDel && ui.lastDel.id === id) ui.lastDel = null;
+  save(); return set;
+}
+// 登出時清除這台裝置的資料（共用電腦用）：題庫、紀錄、最近刪除、學生名單、老師錄音；顯示設定保留
+async function clearDevice(){
+  const keep = {};
+  Object.keys(store).forEach(k => { if(k !== 'sets' && k !== 'records' && k !== 'trash' && k !== 'settings') keep[k] = store[k]; });
+  store = Object.assign(keep, {sets: [], records: [], trash: [], settings: Object.assign({}, store.settings, {students: ''})});
+  ui.lastDel = null; ui.editId = null;
+  try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){}
+  try{ await AudioDB.clear(); }catch(e){}
+  clipURLs.forEach(u => { try{ URL.revokeObjectURL(u); }catch(e){} }); clipURLs.clear();
+  if(ui.screen === 'edit') ui.screen = 'teacher';
+  render();
+}
+function trashModal(){
+  closeModal();
+  const back = document.createElement('div'); back.className = 'modal-back'; back.id = 'modal-back';
+  const list = (store.trash || []).map(x => {
+    const left = Math.max(1, Math.ceil((x.at + TRASH_DAYS * 864e5 - Date.now()) / 864e5));
+    return '<li class="trash-item"><div><b>'+esc(x.set.name || '未命名')+'</b><small>'+esc([x.set.subject, x.set.grade].filter(Boolean).join('・'))+'・還會保留 '+left+' 天</small></div>'+
+      '<div class="acts"><button class="btn small primary" data-act="trash-restore" data-id="'+esc(x.set.id)+'">復原</button>'+
+      '<button class="btn small danger" data-act="trash-purge" data-id="'+esc(x.set.id)+'" data-confirm="確定永久刪除？">永久刪除</button></div></li>';
+  }).join('');
+  back.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="tr-title"><h2 id="tr-title">最近刪除</h2>'+
+    '<p>刪掉的題庫會在這台裝置保留 '+TRASH_DAYS+' 天，按「復原」就會回到「我的題庫」（登入時也會回到雲端）。</p>'+
+    (list ? '<ul class="trash-list">'+list+'</ul>' : '<div class="empty">沒有最近刪除的題庫。</div>')+
+    '<div class="row-actions"><button class="btn secondary" data-act="modal-close">關閉</button></div></div>';
+  app.appendChild(back);
+  const f = back.querySelector('.modal button'); if(f) f.focus();
 }
 function imgFieldHTML(val, qi, oi, sk){
   const isData = /^data:image\//.test(val||'');
@@ -6347,7 +6431,7 @@ function editorHTML(set){
       '<label class="field"><span>'+(tf?'題目 <small>（寫一句話，讓學生判斷對不對）</small>':'題目')+'</span><textarea id="qt-'+q.id+'" data-f="qtext" data-qi="'+qi+'" placeholder="'+(tf?'例如：紅燈亮了，可以過馬路。':'例如：不小心摔倒受傷了，要去哪裡？')+'">'+esc(q.text)+'</textarea></label>'+
       '<div class="zy-prev" id="zp-'+qi+'" aria-live="off"><span class="zl">注音預覽</span><div class="zv">'+zyPrev(q)+'</div><small>讀音不對時，在字後面加上［ ］寫正確讀音，例如：長［ㄓㄤˇ］大。</small></div>'+
       '<div class="field"><span>題目圖片 <small>（選填）</small></span>'+imgFieldHTML(q.image, qi, -1)+'</div>'+
-      '<div class="field"><span>老師錄音 <small>（選填，可上傳手機或電腦錄好的聲音檔）</small></span>'+recRow(q, qi, 'audio', '題目錄音')+recRow(q, qi, 'hintAudio', '提示錄音')+'</div>'+
+      '<div class="field"><span>老師錄音 <small>（選填，按「錄音」直接用麥克風錄，或上傳錄好的聲音檔。錄音只存在這台裝置）</small></span>'+recRow(q, qi, 'audio', '題目錄音')+recRow(q, qi, 'hintAudio', '提示錄音')+'</div>'+
       '<label class="field"><span>提示 <small>（答錯時顯示並朗讀）</small></span><input type="text" id="qh-'+q.id+'" data-f="qhint" data-qi="'+qi+'" value="'+esc(q.hint)+'" placeholder="例如：那裡有護理師，可以幫你擦藥。"></label>'+
       (tf ? '' : lsEdHTML(q, qi))+
       (tf ? '' : '<label class="field"><span>連連看／翻牌顯示文字 <small>（選填。題目太長時，寫短一點的字放在連連看左邊卡片和翻牌的題目牌，例如「受傷了」；空白就用題目，翻牌時題目有圖又太長就只放圖）</small></span><input type="text" id="qp-'+q.id+'" data-f="qpair" data-qi="'+qi+'" value="'+esc(q.pairText||'')+'" placeholder="例如：apple"></label>')+
@@ -6434,11 +6518,54 @@ function openQuick(){
   const f = back.querySelector('[aria-pressed="true"]'); if(f) try{ f.focus(); }catch(e){}
 }
 function closeModal(){ const m = document.getElementById('modal-back'); if(!m) return; const nm = m.classList.contains('bx-nm'); m.remove(); if(nm && ui.screen === 'play' && play && play.game === 'box'){ play.namesDone = new Set(); play.sayNow = true; renderBox(); } }
+/* 老師錄音：可以直接用麥克風錄（最長 60 秒），也可以上傳錄好的檔案 */
+const REC_MAX = 60;
+const canRecord = () => !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+let recNow = null; // {qi, k, mr, stream, chunks, t0, tick, sid}
+const recSec = () => recNow ? Math.min(REC_MAX, Math.floor((Date.now() - recNow.t0) / 1000)) : 0;
+const recLabel = () => '停止錄音（'+Math.floor(recSec()/60)+':'+String(recSec()%60).padStart(2,'0')+'）';
+async function recStart(qi, k){
+  if(recNow) recStop();
+  stopSpeech();
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}}); }
+  catch(e){ setStatus(e && e.name === 'NotAllowedError' ? '沒有麥克風權限。請在瀏覽器網址列旁允許使用麥克風，再按一次「錄音」。' : '找不到麥克風，可以改用「上傳錄音檔」。', true); return; }
+  const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+  let mr; try{ mr = type ? new MediaRecorder(stream, {mimeType: type}) : new MediaRecorder(stream); }
+  catch(e){ stream.getTracks().forEach(t => t.stop()); setStatus('這個瀏覽器不能錄音，可以改用「上傳錄音檔」。', true); return; }
+  const r = recNow = {qi, k, mr, stream, chunks: [], t0: Date.now(), sid: ui.editId};
+  mr.ondataavailable = e => { if(e.data && e.data.size) r.chunks.push(e.data); };
+  mr.onstop = async () => {
+    r.stream.getTracks().forEach(t => t.stop());
+    clearInterval(r.tick); if(recNow === r) recNow = null;
+    const set = getSet(r.sid), q = set && set.questions[r.qi];
+    const blob = new Blob(r.chunks, {type: mr.mimeType || type || 'audio/webm'});
+    if(!q || !blob.size){ render(); setStatus('沒有錄到聲音，請再試一次。', true); return; }
+    await storeClip(q, r.k, blob, '已儲存錄音。按「試聽」聽聽看。');
+  };
+  mr.start();
+  r.tick = setInterval(() => {
+    if(recSec() >= REC_MAX){ recStop(); return; }
+    const b = document.getElementById('rec-live'); if(b) b.lastChild.textContent = recLabel();
+  }, 250);
+  render(); setStatus('錄音中…說完後按「停止錄音」。');
+}
+function recStop(){ if(recNow && recNow.mr.state !== 'inactive') try{ recNow.mr.stop(); }catch(e){} }
+async function storeClip(q, k, blob, okMsg){
+  const id = 'rec-'+uid();
+  try{
+    await AudioDB.put(id, blob);
+    if(q[k]){ AudioDB.del(q[k]).catch(()=>{}); clipURLs.delete(q[k]); }
+    q[k] = id; save(); render(); setStatus(okMsg);
+  }catch(err){ render(); setStatus('這個瀏覽器無法儲存錄音（無痕視窗可能不允許）。', true); }
+}
 function recRow(q, qi, k, name){
-  const has = !!q[k];
+  const has = !!q[k], live = recNow && recNow.qi === qi && recNow.k === k && recNow.sid === ui.editId;
   return '<div class="rec-row"><span class="rname">'+I.mic.replace('<svg','<svg width="22" height="22"')+' '+name+'</span>'+
-    '<span class="rstate'+(has?' has':'')+'">'+(has?'已上傳':'尚未上傳，會使用語音來源')+'</span>'+
-    (has?'<button class="btn small" data-act="rec-play" data-qi="'+qi+'" data-k="'+k+'" data-idle="試聽">'+I.speaker+'試聽</button>':'')+
+    '<span class="rstate'+(has?' has':'')+'">'+(live ? '錄音中…' : has?'已有錄音':'還沒有錄音，會使用語音來源')+'</span>'+
+    (live ? '<button class="btn small danger rec-live" id="rec-live" data-act="rec-stop">'+I.mic.replace('<svg','<svg width="18" height="18"')+'<span>'+recLabel()+'</span></button>' :
+      canRecord() ? '<button class="btn small primary" data-act="rec-start" data-qi="'+qi+'" data-k="'+k+'" aria-label="錄'+name+'">'+I.mic.replace('<svg','<svg width="18" height="18"')+(has?'重錄':'錄音')+'</button>' : '')+
+    (has && !live?'<button class="btn small" data-act="rec-play" data-qi="'+qi+'" data-k="'+k+'" data-idle="試聽">'+I.speaker+'試聽</button>':'')+
     '<span class="btn small upl">'+(has?'換一個檔案':'上傳錄音檔')+'<input type="file" accept="audio/*,.m4a,.mp3,.wav,.aac" data-f="rec-upload" data-qi="'+qi+'" data-k="'+k+'" aria-label="上傳'+name+'"></span>'+
     (has?'<button class="btn small danger" data-act="rec-del" data-qi="'+qi+'" data-k="'+k+'" data-confirm="確定移除？">移除</button>':'')+
     '</div>';
@@ -6449,6 +6576,50 @@ function refreshWarn(qi){
   if(set && card) card.querySelector('.qwarn').innerHTML = warnHTML(qIssues(set.questions[qi]));
   const lw = document.getElementById('lw-'+qi); if(set && lw) lw.innerHTML = listenWhy(set.questions[qi]);
 }
+/* 老師專區門禁：學生不容易誤入。預設按住 2 秒；也可以設定密碼 */
+const GATE_MS = 2000, GATE_FORGOT_MS = 10000;
+const pinOK = () => /^\d{4,6}$/.test(String(store.settings.gatePin || ''));
+const gateNeeded = () => !ui.unlocked && store.settings.gate !== 'off';
+function enterTeacher(){ ui.unlocked = true; closeModal(); ui.screen = 'teacher'; render(); window.scrollTo(0,0); }
+function gateModal(){
+  closeModal();
+  const pin = store.settings.gate === 'pin' && pinOK();
+  const back = document.createElement('div'); back.className = 'modal-back'; back.id = 'modal-back';
+  back.innerHTML = '<div class="modal quick gate" role="dialog" aria-modal="true" aria-labelledby="gate-title"><h2 id="gate-title">老師專區</h2>'+
+    (pin ? '<p>請老師輸入密碼。</p><input type="password" inputmode="numeric" autocomplete="off" maxlength="6" id="gate-pin" aria-label="老師密碼">'+
+      '<p class="gate-msg" id="gate-msg" role="status"></p>'+
+      '<div class="row-actions"><button class="btn secondary" data-act="modal-close">取消</button><button class="btn primary" data-act="gate-pin">進入</button></div>'+
+      '<details class="gate-forgot"><summary>忘記密碼</summary><p>按住下面的按鈕 10 秒就能進入，進去後可以到「顯示設定」重新設定密碼。</p>'+gateHoldBtn(GATE_FORGOT_MS, '按住 10 秒')+'</details>'
+    : '<p>請老師按住下面的按鈕 2 秒。</p>'+gateHoldBtn(GATE_MS, '按住 2 秒進入')+
+      '<div class="row-actions"><button class="btn secondary" data-act="modal-close">取消</button></div>')+
+    '</div>';
+  app.appendChild(back);
+  const f = back.querySelector(pin ? '#gate-pin' : '.gate-hold'); if(f) f.focus();
+}
+const gateHoldBtn = (ms, label) => '<button type="button" class="btn gate-hold" data-ms="'+ms+'" style="--gate-ms:'+ms+'ms"><span class="gate-fill" aria-hidden="true"></span><span class="gate-t">'+label+'</span></button>';
+function gateCheckPin(){
+  const el = document.getElementById('gate-pin'), msg = document.getElementById('gate-msg'); if(!el) return;
+  if(el.value === String(store.settings.gatePin)) enterTeacher();
+  else { if(msg) msg.textContent = '密碼不對，請再試一次。'; el.value = ''; el.focus(); }
+}
+let gateT = null;
+function gateStart(btn){
+  if(gateT) return;
+  btn.classList.add('holding');
+  gateT = setTimeout(() => { gateT = null; enterTeacher(); }, +btn.dataset.ms || GATE_MS);
+}
+function gateStop(){
+  if(gateT){ clearTimeout(gateT); gateT = null; }
+  document.querySelectorAll('.gate-hold.holding').forEach(b => b.classList.remove('holding'));
+}
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.gate-hold'); if(b){ e.preventDefault(); gateStart(b); } });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => document.addEventListener(t, e => { if(gateT && (t !== 'pointerleave' || (e.target.classList && e.target.classList.contains('gate-hold')))) gateStop(); }, true));
+document.addEventListener('keydown', e => {
+  if(e.target && e.target.classList && e.target.classList.contains('gate-hold') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); if(!e.repeat) gateStart(e.target); }
+  if(e.target && e.target.id === 'gate-pin' && e.key === 'Enter' && !e.isComposing){ e.preventDefault(); gateCheckPin(); }
+});
+document.addEventListener('keyup', e => { if(e.target && e.target.classList && e.target.classList.contains('gate-hold')) gateStop(); });
+document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('.gate-hold')) e.preventDefault(); });
 function settingsHTML(){
   const s = store.settings;
   const tg = (key, t, d) => '<div class="toggle"><div><div class="t">'+t+'</div><div class="d">'+d+'</div></div>'+
@@ -6458,11 +6629,15 @@ function settingsHTML(){
       '<button data-act="set" data-k="size" data-v="L" aria-pressed="'+(s.size==='L')+'">大</button><button data-act="set" data-k="size" data-v="XL" aria-pressed="'+(s.size==='XL')+'">特大</button></div></div>'+
     '<div class="toggle"><div><div class="t">配色模式</div><div class="d">「跟隨裝置」會依照電腦或平板的淺色、深色設定自動切換。題目頁右上角的「設定」也可以隨時切換。</div></div><div class="seg">'+
       [['light','明亮'],['dark','黑暗'],['auto','跟隨裝置']].map(o => '<button data-act="set" data-k="theme" data-v="'+o[0]+'" aria-pressed="'+((s.theme||'auto')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>'+
+    '<div class="toggle"><div><div class="t">進入老師專區</div><div class="d">避免學生不小心進來改題目或刪題庫。「按住 2 秒」：要按住按鈕 2 秒才會進來；「輸入密碼」：要輸入老師自己設定的 4 到 6 位數字。密碼只存在這台裝置。</div>'+
+      (s.gate === 'pin' ? '<label class="field gate-pin-set"><span>老師密碼（4 到 6 位數字）</span><input type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-f="gatepin" value="'+esc(s.gatePin||'')+'" aria-label="老師密碼"></label><p class="note" id="pin-msg" role="status">'+(pinOK() ? '已設定。下次進入老師專區要輸入這組密碼。' : '請輸入 4 到 6 位數字；設定好之前，先用「按住 2 秒」。')+'</p>' : '')+
+      '</div><div class="seg">'+
+      [['hold','按住 2 秒'],['pin','輸入密碼'],['off','不用']].map(o => '<button data-act="set" data-k="gate" data-v="'+o[0]+'" aria-pressed="'+((s.gate||'hold')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>'+
     tg('zhuyin','注音','在題目、選項和提示的國字右邊標上注音。破音字會依照常用詞語判斷，讀音不對時可在編輯題目時指定。')+
     tg('autoRead','自動朗讀題目','每一題出現時，自動唸出題目和選項。')+
     '<div class="toggle"><div><div class="t">朗讀速度</div><div class="d">「慢」適合剛開始練習聽題目的學生；「輕快」語速稍快，聽起來比較有精神。</div></div><div class="seg">'+
       '<button data-act="set" data-k="rate" data-v="slow" aria-pressed="'+(s.rate==='slow')+'">慢</button><button data-act="set" data-k="rate" data-v="normal" aria-pressed="'+(s.rate==='normal')+'">正常</button><button data-act="set" data-k="rate" data-v="lively" aria-pressed="'+(s.rate==='lively')+'">輕快</button></div></div>'+
-    '<div class="toggle"><div><div class="t">語音來源</div><div class="d">'+(cTTS ? 'Claude 語音已設定為台灣中文（zh-TW），但實際口音由語音服務決定，目前無法保證完全是台灣腔，第一次播放約需 1 秒準備。裝置語音只使用台灣中文聲音，反應較快。' : ttsCheck==='checking' ? '正在檢查 Claude 語音是否可用…' : 'Claude 語音在這個畫面無法使用，目前使用裝置語音。無痕視窗、Safari、Firefox 與手機 App 都不支援，請用一般的 Chrome 或 Edge 視窗登入 claude.ai 後開啟。')+'</div></div>'+
+    '<div class="toggle"><div><div class="t">語音來源</div><div class="d">'+(cTTS ? 'Claude 語音已設定為台灣中文（zh-TW），但實際口音由語音服務決定，目前無法保證完全是台灣腔，第一次播放約需 1 秒準備。裝置語音只使用台灣中文聲音，反應較快。' : '使用這台裝置內建的台灣中文（zh-TW）語音。想讓學生聽到老師的聲音，可以在編輯題目時錄音。')+'</div></div>'+
       (cTTS?'<div class="seg"><button data-act="pick-voice" data-k="voice" data-v="claude" aria-pressed="'+(engine()==='claude')+'">Claude 語音</button><button data-act="pick-voice" data-k="voice" data-v="device" aria-pressed="'+(engine()==='device')+'"'+(deviceTW()?'':' disabled')+'>裝置語音</button></div>':'')+'</div>'+
     (engine()==='claude' ? '<div class="toggle"><div><div class="t">Claude 聲音</div><div class="d">點一下就會試聽。Claude 語音沒有標示男女或童聲，請試聽後選擇最適合的。灰色表示目前無法使用。</div></div><div class="seg">'+
       C_VOICES.map(v => '<button data-act="pick-voice" data-k="cVoice" data-v="'+v[0]+'" aria-pressed="'+(claudeVoice()===v[0])+'"'+(cAvail(v[0])?'':' disabled')+'>'+v[1]+'</button>').join('')+'</div></div>' :
@@ -6504,10 +6679,10 @@ function recordsHTML(){
     const ds = d.getFullYear()+'／'+(d.getMonth()+1)+'／'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
     const first = r.items.filter(x => x.level===0).length;
     return '<tr><td style="white-space:nowrap">'+ds+'</td><td style="white-space:nowrap">'+esc(gameName(r.game))+'</td><td>'+esc(r.set)+'</td><td>'+r.items.length+(r.game==='sort'||r.game==='box'?' 張':r.game==='mem'?' 對':r.game==='label'?' 個':r.game==='spot'?' 處':r.game==='trace'||r.game==='spell'?' 個':r.game==='sent'?' 句':r.game==='scene'?' 個情境':' 題')+'，一次答對 '+first+(r.game==='sort'||r.game==='box'?' 張':r.game==='mem'?' 對':r.game==='label'?' 個':r.game==='spot'?' 處':r.game==='trace'||r.game==='spell'?' 個':r.game==='sent'?' 句':r.game==='scene'?' 個':' 題')+'</td><td>'+
-      r.items.map((x,i) => '<span class="lv l'+x.level+'" title="'+esc(x.q)+'">'+(i+1)+'. '+LV[x.level]+'</span>').join('')+'</td></tr>';
+      r.items.map((x,i) => (x.q ? '<details class="lv l'+x.level+'"><summary>'+(i+1)+'. '+LV[x.level]+'</summary><span class="lv-q">'+esc(x.q)+'</span></details>' : '<span class="lv l'+x.level+'">'+(i+1)+'. '+LV[x.level]+'</span>')).join('')+'</td></tr>';
   }).join('');
   return '<div class="row-actions"><h2>作答紀錄</h2><button class="btn small danger" data-act="clear-rec" data-confirm="確定清除？">清除全部紀錄</button></div>'+
-    '<p class="note">記錄每題用到的提示層級，可作為 IEP 進度參考。紀錄只存在這台裝置，學生畫面不會顯示。滑鼠停在標籤上可看到題目。</p>'+
+    '<p class="note">記錄每題用到的提示層級，可作為 IEP 進度參考。'+(window.cloudSync && window.cloudSync.signedIn && window.cloudSync.signedIn() ? '紀錄會備份到老師的雲端帳號（最近 100 筆），換裝置登入也看得到。' : '紀錄只存在這台裝置；老師登入後會備份到雲端。')+'學生畫面不會顯示。點每題的標籤可看到題目。</p>'+
     '<div class="tbl-wrap"><table><thead><tr><th>時間</th><th>遊戲</th><th>題庫</th><th>結果</th><th>每題情形</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 
@@ -6986,10 +7161,10 @@ function loadXLSX(){
   });
   return xlsxLoading;
 }
-function downloadTemplate(){
+async function downloadTemplate(){
+  try{ await loadXLSX(); }catch(e){}
   const msg = document.getElementById('copy-msg');
   const say = t => { if(msg) msg.textContent = t; };
-  if(!dl){ say('這個畫面無法下載檔案。請在瀏覽器中開啟這個網頁後再試一次。'); return; }
   let req;
   try{
     if(window.XLSX){
@@ -7002,11 +7177,23 @@ function downloadTemplate(){
       req = {filename:'題目範本.csv', data:csv};
     }
   }catch(e){ say('範本產生失敗，請重新整理頁面後再試。'); return; }
+  if(!dl){
+    try{ saveFile(req.filename, req.data, /\.csv$/.test(req.filename) ? 'text/csv;charset=utf-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); say('已下載「'+req.filename+'」，請到「下載」資料夾找這個檔案。'); }
+    catch(e){ say('下載沒有成功，請重新整理頁面後再試一次。'); }
+    return;
+  }
   say('請在跳出的視窗按「儲存」。');
   dl.save(req).then(() => say('已下載「'+req.filename+'」。'), err => {
     const c = err && err.code;
     say(c === 'declined' ? '已取消下載。' : c === 'rate_limited' ? '下載視窗已開啟，請先完成或稍後再試。' : '這個畫面無法下載檔案。請在瀏覽器中開啟這個網頁後再試一次。');
   });
+}
+// 一般瀏覽器下載：產生檔案後直接存到「下載」資料夾
+function saveFile(name, data, type){
+  const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type}));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 function impMsg(m){ const el = document.getElementById('imp-msg'); if(el) el.textContent = m; }
 async function handleImportFile(file){
@@ -7283,13 +7470,16 @@ app.addEventListener('click', e => {
     case 'q-kind': { const q = set.questions[qi]; if(b.dataset.v === 'tf'){ q.kind = 'tf'; if(typeof q.tf !== 'boolean') q.tf = true; } else delete q.kind; save(); render(); break; }
     case 'q-tf': set.questions[qi].tf = b.dataset.v === '1'; save(); render(); break;
     case 'fullscreen': toggleFS(); break;
-    case 'teacher': ui.screen='teacher'; render(); window.scrollTo(0,0); break;
-    case 'home': go('home'); break;
+    case 'teacher': if(gateNeeded()) gateModal(); else enterTeacher(); break;
+    case 'gate-pin': gateCheckPin(); break;
+    case 'home': ui.unlocked = false; go('home'); break;
     case 'pick': pick(+b.dataset.i); break;
     case 'say': { const op = play.opts[+b.dataset.i]; speak(optSpeech(op), null); break; }
     case 'read': toggleSpeech(b, questionSrc); break;
     case 'sp-replay': replaySpeech(); break;
     case 'sp-resume': resumeSpeech(); break;
+    case 'rec-start': recStart(qi, b.dataset.k); break;
+    case 'rec-stop': recStop(); break;
     case 'rec-play': { const set2 = getSet(ui.editId); const qq2 = set2 && set2.questions[qi]; if(qq2 && qq2[b.dataset.k]) toggleSpeech(b, () => ({clip: qq2[b.dataset.k], force: true, lines: []})); break; }
     case 'rec-del': if(armed(b)){ const q2 = set.questions[qi], k = b.dataset.k; if(q2[k]){ AudioDB.del(q2[k]).catch(()=>{}); clipURLs.delete(q2[k]); q2[k] = ''; save(); render(); } } break;
     case 'pick-voice': { if(b.disabled) break; stopSpeech(); store.settings[b.dataset.k] = b.dataset.v; save(); render(); const tb = app.querySelector('[data-act="test-voice"]'); speak(['小朋友你好！我們一起來玩吧！'], tb); break; }
@@ -7307,7 +7497,10 @@ app.addEventListener('click', e => {
     case 'back-list': ui.editId = null; render(); break;
     case 'preview': { startPlay(b.dataset.id, b.dataset.game); if(play) play.preview = true; break; }
     case 'dup': { const s = getSet(b.dataset.id); const c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.name = s.name+'（複製）'; delete c.sample; c.questions.forEach(q => { q.id = uid(); q.options.forEach(x => x.id = uid()); ['audio','hintAudio','listenAudio'].forEach(k => { if(q[k]){ const from = q[k], to = 'rec-'+uid(); q[k] = to; AudioDB.get(from).then(bl => bl && AudioDB.put(to, bl)).catch(()=>{}); } }); }); store.sets.push(c); save(); render(); break; }
-    case 'del-set': if(armed(b)){ store.sets = store.sets.filter(s => s.id !== b.dataset.id); save(); render(); } break;
+    case 'del-set': if(armed(b)){ const ds = getSet(b.dataset.id); toTrash(ds); ui.lastDel = ds ? {id: ds.id, name: ds.name} : null; store.sets = store.sets.filter(s => s.id !== b.dataset.id); save(); render(); } break;
+    case 'trash-open': trashModal(); break;
+    case 'trash-restore': { const rs = restoreTrash(b.dataset.id); if(document.getElementById('modal-back')) trashModal(); render(); if(rs) setStatus('已復原「'+(rs.name || '未命名')+'」。'); break; }
+    case 'trash-purge': if(armed(b)){ store.trash = (store.trash || []).filter(x => x.set.id !== b.dataset.id); save(); trashModal(); render(); } break;
     case 'add-q': set.questions.push(b.dataset.kind === 'tf' ? qtf('','','',1) : qq('','','',[o('','',1),o('',''),o('','')])); save(); render(); { const cards = app.querySelectorAll('.q-card'); const last = cards[cards.length-1]; if(last){ last.scrollIntoView({block:'start'}); last.querySelector('textarea').focus({preventScroll:true}); } } break;
     case 'del-q': if(armed(b)){ set.questions.splice(qi,1); save(); render(); } break;
     case 'q-up': if(qi>0){ const a = set.questions; [a[qi-1],a[qi]] = [a[qi],a[qi-1]]; save(); render(); } break;
@@ -7348,6 +7541,7 @@ app.addEventListener('input', e => {
   const set = ui.editId ? getSet(ui.editId) : null;
   const qi = +t.dataset.qi, oi = +t.dataset.oi;
   if(f==='students'){ store.settings.students = t.value; saveSoon(); }
+  if(f==='gatepin'){ const v = t.value.replace(/\D/g, '').slice(0, 6); if(v !== t.value) t.value = v; store.settings.gatePin = v; saveSoon(); const m = document.getElementById('pin-msg'); if(m) m.textContent = v.length >= 4 ? '已設定。下次進入老師專區要輸入這組密碼。' : '請輸入 4 到 6 位數字；設定好之前，先用「按住 2 秒」。'; }
   else if(f==='sname' && set){ set.name = t.value; saveSoon(); }
   else if(f==='qtext' && set){ set.questions[qi].text = t.value; saveSoon(); refreshWarn(qi); refreshZy(qi); }
   else if(f==='qhint' && set){ set.questions[qi].hint = t.value; saveSoon(); }
@@ -7434,13 +7628,9 @@ app.addEventListener('change', async e => {
   else if(f==='rec-upload' && set){
     const file = t.files && t.files[0]; if(!file) return;
     if(file.size > 10*1024*1024){ setStatus('錄音檔超過 10 MB，請剪短一點再上傳。', true); return; }
-    const q = set.questions[+t.dataset.qi], k = t.dataset.k, id = 'rec-'+uid();
+    const q = set.questions[+t.dataset.qi], k = t.dataset.k;
     setStatus('錄音上傳中…');
-    try{
-      await AudioDB.put(id, file);
-      if(q[k]){ AudioDB.del(q[k]).catch(()=>{}); clipURLs.delete(q[k]); }
-      q[k] = id; save(); render(); setStatus('已儲存錄音。');
-    }catch(err){ setStatus('這個瀏覽器無法儲存錄音（無痕視窗可能不允許）。', true); }
+    await storeClip(q, k, file, '已儲存錄音。');
   }
   else if(f==='imp-file'){ handleImportFile(t.files && t.files[0]); }
   else if(f==='imp-to' && ui.imp){ ui.imp.to = t.value; render(); }
@@ -7476,7 +7666,7 @@ document.addEventListener('keydown', e => {
 });
 
 // 給雲端同步（cloud.js）用的介面
-window.gameHouse = { getStore: () => store, save, render, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, uid, freshSamples, sampleKey };
+window.gameHouse = { getStore: () => store, save, render, toTrash, clearDevice, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, uid, freshSamples, sampleKey };
 load();
 render();
 // 離線功能
