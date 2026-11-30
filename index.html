@@ -1321,15 +1321,11 @@ button.sp-slot{cursor:pointer}
 @media (max-width:600px){ .sp-r2{grid-template-columns:minmax(0,1fr);gap:4px} }
 @media (prefers-reduced-motion: reduce){ *{animation:none !important;transition:none !important} }
 :root.reduce *{animation:none !important;transition:none !important}
-.play.trace .question{flex-direction:row;flex-wrap:wrap;gap:clamp(12px,2vmin,24px)}
-.play.trace .q-box{padding:4px clamp(12px,2vmin,22px)}
-.play.trace .q-pic{font-size:calc(min(7vmin, 7vh, 80px) * var(--scale))}
-.play.trace img.q-pic{max-height:12vh}
-.play.trace .feedback{min-height:calc(clamp(48px,6vmin,72px) * var(--scale))}
-/* 描字：描字格在左（直放時在上），右邊是要寫的字、筆數、看示範與重寫 */
-.tr-stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(210px,24vw,340px);grid-template-rows:minmax(0,1fr);gap:clamp(14px,2.4vmin,30px);min-height:0}
-.tr-wrap{position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
-.tr-box{position:relative;flex:none;width:100%;aspect-ratio:1 / 1;max-width:100%;border-radius:18px;outline:4px solid var(--line);background:var(--surface);box-shadow:0 8px 0 4px var(--line);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:crosshair}
+/* 描字：左邊是描字框，右邊一欄放題目圖片、要寫的字、筆數和所有按鈕 */
+.play.trace{grid-template-rows:auto minmax(0,1fr)}
+.tr-stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(230px,27vw,360px);grid-template-rows:minmax(0,1fr);gap:clamp(14px,2.4vmin,30px);min-height:0}
+.tr-wrap{position:relative;min-width:0;min-height:0}
+.tr-box{position:absolute;left:0;top:0;width:200px;height:200px;border-radius:18px;outline:4px solid var(--line);background:var(--surface);box-shadow:0 8px 0 4px var(--line);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:crosshair}
 .tr-box.ok{outline-color:var(--correct);box-shadow:0 8px 0 4px var(--correct-deep)}
 .tr-box.shake{animation:shake .4s}
 .tr-svg{display:block;width:100%;height:100%;border-radius:18px;touch-action:none;overflow:hidden}
@@ -1358,7 +1354,22 @@ button.sp-slot{cursor:pointer}
 @keyframes trPop{from{opacity:.2}to{opacity:1}}
 @keyframes trPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
 .tr-box .burst{z-index:6}
-.tr-side{display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,1.8vmin,20px);min-width:0;min-height:0}
+/* 移動文字框：老師拖曳移動、拉四個角縮放 */
+.tr-adj{position:absolute;z-index:8;border-radius:18px;outline:5px dashed var(--accent-deep);outline-offset:4px;background:rgba(127,127,127,.12);touch-action:none;cursor:move;-webkit-user-select:none;user-select:none;display:grid;place-items:center}
+.tr-adj[hidden]{display:none}
+.tr-adj .tr-adjtip{padding:8px 16px;border-radius:14px;background:var(--surface);color:var(--ink);border:3px solid var(--accent-deep);font-weight:700;font-size:calc(clamp(18px,2.4vmin,24px) * var(--scale));pointer-events:none;text-align:center;max-width:90%}
+.tr-h{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--accent-deep);border:4px solid #FFFFFF;box-shadow:0 2px 6px rgba(15,23,42,.35);touch-action:none}
+.tr-h.nw{left:-26px;top:-26px;cursor:nwse-resize}.tr-h.ne{right:-26px;top:-26px;cursor:nesw-resize}
+.tr-h.sw{left:-26px;bottom:-26px;cursor:nesw-resize}.tr-h.se{right:-26px;bottom:-26px;cursor:nwse-resize}
+.tr-side{display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,1.4vmin,16px);min-width:0;min-height:0;overflow-y:auto;padding:6px 4px 10px}
+.tr-side .question{flex-direction:row;flex-wrap:wrap;gap:10px}
+.tr-side .question.np{display:contents}
+.play.trace .q-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0;padding:0}
+.play.trace .q-box{padding:4px clamp(12px,2vmin,22px)}
+.play.trace .q-pic{font-size:calc(min(7vmin, 7vh, 72px) * var(--scale))}
+.play.trace img.q-pic{max-height:11vh}
+.play.trace .feedback{min-height:calc(clamp(44px,5.4vmin,64px) * var(--scale));display:flex;justify-content:center}
+.play.trace .bubble{max-width:100%}
 .tr-tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .tr-tile{position:relative;min-width:clamp(64px,9vmin,100px);min-height:clamp(64px,9vmin,100px);padding:4px 12px;border-radius:18px;border:4px solid var(--line);background:var(--surface);box-shadow:0 4px 0 var(--line);font-family:var(--font-q);font-weight:700;font-size:calc(clamp(34px,5.4vmin,60px) * var(--scale));line-height:1.2;color:var(--ink);display:grid;place-items:center;cursor:pointer;min-width:0}
 .tr-tile.now{border-color:var(--primary);border-width:6px;background:var(--primary-soft);box-shadow:0 5px 0 var(--primary)}
@@ -1368,36 +1379,74 @@ button.sp-slot{cursor:pointer}
 .tr-tok svg{width:20px;height:20px}
 .tr-count{margin:0;text-align:center;font-weight:700;font-size:calc(clamp(22px,3.2vmin,34px) * var(--scale));color:var(--primary);font-variant-numeric:tabular-nums}
 .play.trace.solved .tr-count{color:var(--correct-deep)}
-.tr-acts{display:flex;flex-direction:column;gap:10px}
-.tr-acts .btn{min-height:60px;justify-content:center}
+.tr-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tr-acts .btn{min-height:58px;justify-content:center;padding-inline:6px;gap:6px;white-space:nowrap}
 .tr-acts .btn svg{width:24px;height:24px}
-@media (orientation:portrait){
-  .tr-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-  .tr-side{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center}
-  .tr-tiles{flex:1 1 100%}
-  .tr-count{flex:0 1 auto}
-  .tr-acts{flex-direction:row;flex:1 1 260px}
-  .tr-acts .btn{flex:1 1 0}
-}
+.tr-acts .tr-mv{grid-column:1 / -1;min-height:48px;font-size:calc(18px * var(--scale))}
+.tr-adjp{display:none;flex-direction:column;gap:10px}
+.tr-adjp p{margin:0;text-align:center;font-weight:700;color:var(--ink);font-size:calc(19px * var(--scale));line-height:1.45}
+.tr-adjp .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:10px}
+.tr-adjp .btn{min-height:56px;justify-content:center;padding-inline:8px}
+.play.trace.tr-adjusting .tr-adjp{display:flex}
+.play.trace.tr-adjusting .tr-acts,.play.trace.tr-adjusting .tr-side .play-bottom,.play.trace.tr-adjusting .tr-side .feedback{display:none}
+.tr-side .play-bottom{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:10px}
+.tr-side .play-bottom > *{flex:none;width:100%;max-width:none}
+.tr-side .play-bottom > span:empty{display:none}
+.tr-side .play-bottom .btn.big{min-height:68px}
 @media (min-width:601px){
   .play .tr-stage{min-height:min(300px, 40vh)}
+  .tr-side .play-bottom{margin-top:auto}
 }
-@media (max-width:600px){
-  .tr-stage{gap:12px}
-  .tr-tile{min-width:54px;min-height:54px;padding:2px 8px;font-size:calc(30px * var(--scale))}
-  .tr-acts .btn{min-height:52px;padding-inline:10px}
-  .tr-count{font-size:calc(20px * var(--scale))}
+@media (min-width:601px) and (max-height:820px){
+  .tr-side{justify-content:flex-start}
+  .tr-tile{min-height:60px;min-width:60px}
+  .tr-acts .btn{min-height:52px}
+  .tr-side .play-bottom .btn.big{min-height:58px;padding-block:6px}
 }
 @media (min-width:601px) and (max-height:640px){
   .play .tr-stage{min-height:0}
-  .tr-tile{min-height:56px}
-  .tr-acts .btn{min-height:52px}
+  .tr-tile{min-height:52px;min-width:52px;font-size:calc(30px * var(--scale))}
+  .tr-acts .btn,.tr-acts .tr-mv{min-height:46px}
+  .tr-side .play-bottom .btn.big{min-height:52px}
+  .tr-count{font-size:calc(20px * var(--scale))}
+  .play.trace .feedback{min-height:0}
+  .play.trace img.q-pic{max-height:56px}
+  .play.trace .q-pic{font-size:calc(40px * var(--scale))}
+  .tr-side .play-bottom{flex-direction:row}
+  .tr-side .play-bottom > *{flex:1 1 0;width:auto;min-width:0}
+  .tr-side .play-bottom .btn.big{padding-inline:6px;gap:4px}
 }
+/* 手機直放：描字框在上，按鈕在下 */
+@media (max-width:600px){
+  .tr-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:12px}
+  .tr-side{overflow:visible;padding:0}
+  .tr-tile{min-width:54px;min-height:54px;padding:2px 8px;font-size:calc(30px * var(--scale))}
+  .tr-acts .btn{min-height:52px;padding-inline:10px}
+  .tr-count{font-size:calc(20px * var(--scale))}
+  .play.trace .feedback{min-height:calc(40px * var(--scale))}
+  .tr-acts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tr-acts .tr-mv{grid-column:auto;min-height:52px;font-size:inherit}
+  .tr-acts .btn{padding-inline:4px;gap:4px}
+  .tr-acts .tr-mv svg{display:none}
+  .tr-side .play-bottom{flex-direction:row}
+  .tr-side .play-bottom > *{flex:1 1 0;width:auto}
+}
+/* 手機橫放：一樣左右兩欄 */
 @media (orientation:landscape) and (max-height:500px){
-  .play .tr-stage{min-height:0;grid-template-rows:auto;align-items:start}
-  .play .tr-side{justify-content:flex-start;gap:8px}
+  .screen.play.trace{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+  .screen.play.trace > .tr-stage{grid-column:1}
+  .play .tr-stage{min-height:0;grid-template-columns:minmax(0,1fr) clamp(190px,30vw,280px);align-items:start}
+  .play.trace .feedback{position:static;min-height:0;pointer-events:auto}
+  .play .tr-side{justify-content:flex-start;gap:8px;overflow:visible}
   .play .tr-tile{min-width:50px;min-height:50px;font-size:calc(26px * var(--scale));padding:2px 6px}
-  .play .tr-acts .btn{min-height:48px}
+  .play .tr-acts .btn,.play .tr-acts .tr-mv{min-height:46px}
+  .play .tr-side .play-bottom .btn.big{min-height:52px;font-size:calc(19px * var(--scale));padding-inline:6px;gap:4px}
+  .play .tr-side .play-bottom{flex-direction:row}
+  .play .tr-side .play-bottom > *{flex:1 1 0;width:auto;min-width:0}
+  .play.trace img.q-pic{max-height:48px}
+  .play.trace .q-pic{font-size:calc(34px * var(--scale))}
+  .play.trace .q-box{padding:0 10px}
+  .play .tr-acts{gap:6px}
   .play .tr-count{font-size:calc(19px * var(--scale))}
 }
 /* 老師專區：描字資料 */
@@ -1562,6 +1611,7 @@ const I = {
   star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>',
   bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
   hand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 13l6 6 6-6"/></svg>',
+  move:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
   full:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   replay:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>',
   mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
@@ -4555,7 +4605,7 @@ function startTrace(set){
   });
 }
 function newTraceQ(){
-  play.solved = false; play.level = 0; play.gi = 0;
+  play.solved = false; play.level = 0; play.gi = 0; play.trEdit = false; play.trDrag = null;
   play.tr = {si:0, miss:0, gen:0, demo:false, pid:null, ink:null, lv:0};
   play.geo = null;
 }
@@ -4612,15 +4662,23 @@ function renderTrace(){
   }
   const q = play.qs[play.idx], g = trCur();
   if(!play.geo && g) play.geo = trGeom(g);
-  const head = q.show;
-  app.innerHTML = '<div class="screen play trace'+(play.solved ? ' solved' : '')+'">'+top+
-    '<section class="question">'+(q.image ? '<div class="q-box">'+pic(q.image,'q-pic')+'</div>' : '')+'<h2 class="q-text" id="q-text" aria-label="'+esc('描一描：'+q.say)+'">'+zyHTML(head)+'</h2></section>'+
-    '<div class="feedback" id="feedback" aria-live="polite"></div>'+
-    '<div class="tr-stage" id="tr-stage"><div class="tr-wrap" id="tr-wrap"><div class="tr-box" id="tr-box">'+trSVG()+'</div></div>'+
-      '<div class="tr-side"><div class="tr-tiles n'+q.glyphs.length+'" id="tr-tiles" role="group" aria-label="要寫的字">'+trTilesHTML()+'</div>'+
-      '<p class="tr-count" id="tr-count" aria-live="polite">'+trCountHTML()+'</p>'+
-      '<div class="tr-acts"><button class="btn secondary" data-act="tr-demo" id="tr-demo-btn">'+I.play+'看示範</button><button class="btn" data-act="tr-redo">'+I.replay+'重寫</button></div></div></div>'+
-    playBottom({}, '聽一聽', '下一個')+'</div>';
+  const head = q.show, adj = !!play.trEdit;
+  app.innerHTML = '<div class="screen play trace'+(play.solved ? ' solved' : '')+(adj ? ' tr-adjusting' : '')+'">'+top+
+    '<div class="tr-stage" id="tr-stage"><div class="tr-wrap" id="tr-wrap"><div class="tr-box" id="tr-box">'+trSVG()+'</div>'+
+      '<div class="tr-adj" id="tr-adj"'+(adj ? '' : ' hidden')+'><span class="tr-adjtip">拖曳移動</span>'+['nw','ne','sw','se'].map(c => '<span class="tr-h '+c+'" data-c="'+c+'"></span>').join('')+'</div></div>'+
+      '<div class="tr-side" id="tr-side">'+
+        '<section class="question'+(q.image ? '' : ' np')+'">'+(q.image ? '<div class="q-box">'+pic(q.image,'q-pic')+'</div>' : '')+'<h2 class="q-text" id="q-text" aria-label="'+esc('描一描：'+q.say)+'">'+zyHTML(head)+'</h2></section>'+
+        '<div class="tr-tiles n'+q.glyphs.length+'" id="tr-tiles" role="group" aria-label="要寫的字">'+trTilesHTML()+'</div>'+
+        '<p class="tr-count" id="tr-count" aria-live="polite">'+trCountHTML()+'</p>'+
+        '<div class="feedback" id="feedback" aria-live="polite"></div>'+
+        '<div class="tr-acts"><button class="btn secondary" data-act="tr-demo" id="tr-demo-btn">'+I.play+'看示範</button><button class="btn" data-act="tr-redo">'+I.replay+'重寫</button>'+
+          '<button class="btn tr-mv" data-act="tr-move" id="tr-mv-btn">'+I.move+'移動文字框</button></div>'+
+        '<div class="tr-adjp" id="tr-adjp" role="group" aria-label="移動文字框"><p>拖曳描字框可以移動，拉四個角可以放大縮小。</p>'+
+          '<div class="row"><button class="btn" data-act="tr-adj" data-k="big">放大</button><button class="btn" data-act="tr-adj" data-k="small">縮小</button></div>'+
+          '<div class="row"><button class="btn" data-act="tr-adj" data-k="down">移到下面</button><button class="btn" data-act="tr-adj" data-k="reset">回到原本</button></div>'+
+          '<button class="btn big primary" data-act="tr-adj" data-k="done" id="tr-adj-done">'+I.check+'完成</button></div>'+
+        playBottom({}, '聽一聽', '下一個')+
+      '</div></div></div>';
   const nb = document.getElementById('next-btn'); if(nb) nb.setAttribute('aria-disabled', play.solved ? 'false' : 'true');
   fitPlay();
   const first = !play.said; play.said = true;
@@ -4628,16 +4686,76 @@ function renderTrace(){
   if(store.settings.autoRead && canSpeak() && play.gi === 0 && play.tr.si === 0) playSrc({lines: first ? [TRACE_SAY].concat(traceLines()) : traceLines()}, readBtn());
   trStartGlyph(true);
 }
+// 描字框的大小與位置：play.trBox = {k:縮放比例(0.35～1), cx, cy:中心點在可用區域的比例}；整次作答都記住
 function traceLayout(){
   const wrap = document.getElementById('tr-wrap'), box = document.getElementById('tr-box'); if(!wrap || !box) return;
   const phone = window.innerWidth <= 600;
-  wrap.style.height = ''; box.style.width = '0px'; box.style.height = '0px';
+  wrap.style.height = '';
   let W = wrap.clientWidth, H = wrap.clientHeight;
   if(shortLand()){ H = Math.max(200, window.innerHeight - wrap.getBoundingClientRect().top - window.scrollY - 14); }
   else if(phone || H < 200){ H = Math.min(W, window.innerHeight * (phone ? .5 : .6)); }
-  const s = Math.max(180, Math.floor(Math.min(W, H)));
-  box.style.width = s+'px'; box.style.height = s+'px';
-  if(shortLand() || phone || wrap.clientHeight < 200) wrap.style.height = s+'px';
+  H = Math.max(180, Math.floor(H)); wrap.style.height = H+'px';
+  const s0 = Math.max(180, Math.floor(Math.min(W, H) - 12));
+  play.trL = {W, H, s0};
+  trPlace();
+}
+function trPlace(){
+  const box = document.getElementById('tr-box'), L = play && play.trL; if(!box || !L) return;
+  const b = play.trBox || {k:1, cx:.5, cy:.5};
+  const s = Math.round(Math.min(L.W, L.H, Math.max(150, L.s0 * b.k)));
+  const x = Math.round(Math.max(0, Math.min(L.W - s, b.cx * L.W - s/2)));
+  const y = Math.round(Math.max(0, Math.min(L.H - s, b.cy * L.H - s/2)));
+  [box, document.getElementById('tr-adj')].forEach(el => { if(el){ el.style.left = x+'px'; el.style.top = y+'px'; el.style.width = s+'px'; el.style.height = s+'px'; } });
+}
+// 用像素位置存回比例，視窗改變大小時也維持相對位置
+function trSetBox(x, y, s){
+  const L = play.trL; if(!L) return;
+  s = Math.max(150, Math.min(L.s0, L.W, L.H, s));
+  x = Math.max(0, Math.min(L.W - s, x)); y = Math.max(0, Math.min(L.H - s, y));
+  play.trBox = {k: s / L.s0, cx: (x + s/2) / L.W, cy: (y + s/2) / L.H};
+  trPlace();
+}
+function trBoxPx(){ const box = document.getElementById('tr-box'); return box ? {x: box.offsetLeft, y: box.offsetTop, s: box.offsetWidth} : null; }
+function trAdjOn(on){
+  if(!play || play.game !== 'trace') return;
+  if(on && play.tr && play.tr.demo) trDemoEnd();
+  if(on && play.tr){ play.tr.pid = null; trInkClear(); }
+  play.trEdit = !!on; play.trDrag = null;
+  const scr = app.querySelector('.screen.play.trace'); if(scr) scr.classList.toggle('tr-adjusting', !!on);
+  const o = document.getElementById('tr-adj'); if(o) o.hidden = !on;
+  if(on){ clearFb(); const d = document.getElementById('tr-adj-done'); if(d) d.focus({preventScroll:true}); }
+  else { const m = document.getElementById('tr-mv-btn'); if(m) m.focus({preventScroll:true}); }
+  trPlace();
+}
+function trAdjBtn(k){
+  if(k === 'done'){ trAdjOn(false); return; }
+  if(k === 'reset'){ play.trBox = null; trPlace(); return; }
+  const p = trBoxPx(), L = play.trL; if(!p || !L) return;
+  if(k === 'down'){ trSetBox(p.x, L.H - p.s, p.s); return; }
+  const ns = Math.round(p.s * (k === 'big' ? 1.12 : 1/1.12));
+  trSetBox(p.x + (p.s - ns)/2, p.y + (p.s - ns)/2, ns);
+}
+function trAdjDown(e){
+  const o = e.target.closest('#tr-adj'); if(!o || !play || !play.trEdit || play.trDrag) return;
+  e.preventDefault();
+  const p = trBoxPx(); if(!p) return;
+  const h = e.target.closest('.tr-h'), c = h ? h.dataset.c : '';
+  // 縮放時對角固定不動
+  const ax = c.includes('w') ? p.x + p.s : p.x, ay = c.includes('n') ? p.y + p.s : p.y;
+  play.trDrag = {pid:e.pointerId, c, sx:e.clientX, sy:e.clientY, p, ax, ay};
+  try{ o.setPointerCapture(e.pointerId); }catch(err){}
+}
+function trAdjMove(e){
+  const d = play.trDrag; if(!d || d.pid !== e.pointerId) return;
+  e.preventDefault();
+  const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+  if(!d.c){ trSetBox(d.p.x + dx, d.p.y + dy, d.p.s); return; }
+  const L = play.trL;
+  const cx = (d.c.includes('w') ? d.p.x : d.p.x + d.p.s) + dx, cy = (d.c.includes('n') ? d.p.y : d.p.y + d.p.s) + dy;
+  let s = Math.max(Math.abs(cx - d.ax), Math.abs(cy - d.ay));
+  const room = Math.min(d.c.includes('w') ? d.ax : L.W - d.ax, d.c.includes('n') ? d.ay : L.H - d.ay);
+  s = Math.max(150, Math.min(s, room, L.s0));
+  trSetBox(d.c.includes('w') ? d.ax - s : d.ax, d.c.includes('n') ? d.ay - s : d.ay, s);
 }
 function trFit(){ app.querySelectorAll('.tr-tile').forEach(t => { const x = t.querySelector('.tr-tname'); if(x) fitLine(x, .5); }); }
 const trWait = ms => new Promise(r => setTimeout(r, ms));
@@ -4710,7 +4828,7 @@ function trPt(e){
   return [(e.clientX - r.left) / r.width * 1024, (e.clientY - r.top) / r.height * 1024];
 }
 function trDown(e){
-  if(!play || play.game !== 'trace' || play.solved || !play.geo) return;
+  if(!play || play.game !== 'trace' || play.solved || !play.geo || play.trEdit) return;
   const tr = play.tr;
   if(tr.pid !== null && tr.pid !== e.pointerId) return;
   e.preventDefault();
@@ -4826,8 +4944,9 @@ function trRedo(){
   const box = document.getElementById('tr-box'); if(box) box.classList.remove('ok','demo');
   trStartGlyph(false);
 }
-app.addEventListener('pointerdown', e => { if(e.target.closest && e.target.closest('#tr-svg')) trDown(e); });
-app.addEventListener('pointermove', e => { if(play && play.game === 'trace' && play.tr && play.tr.pid === e.pointerId) trMove(e); });
+app.addEventListener('pointerdown', e => { if(!e.target.closest) return; if(e.target.closest('#tr-adj')) trAdjDown(e); else if(e.target.closest('#tr-svg')) trDown(e); });
+app.addEventListener('pointermove', e => { if(play && play.game === 'trace' && play.trDrag) trAdjMove(e); if(play && play.game === 'trace' && play.tr && play.tr.pid === e.pointerId) trMove(e); });
+['pointerup','pointercancel'].forEach(t => app.addEventListener(t, e => { if(play && play.trDrag && play.trDrag.pid === e.pointerId) play.trDrag = null; }));
 app.addEventListener('pointerup', e => { if(play && play.game === 'trace' && play.tr && play.tr.pid === e.pointerId) trUp(e); });
 app.addEventListener('pointercancel', e => { if(play && play.game === 'trace' && play.tr && play.tr.pid === e.pointerId) trUp(e); });
 
@@ -7981,6 +8100,8 @@ app.addEventListener('click', e => {
     case 'tr-tile': { const q = play && play.qs[play.idx], g = q && q.glyphs[+b.dataset.i]; if(g) speak(trGSay(g)+'。', null); break; }
     case 'tr-demo': if(play && play.game === 'trace' && play.geo){ clearFb(); trDemo(); } break;
     case 'tr-redo': trRedo(); break;
+    case 'tr-move': trAdjOn(!(play && play.trEdit)); break;
+    case 'tr-adj': if(play && play.game === 'trace') trAdjBtn(b.dataset.k); break;
     case 'new-spot-set': { const s = {id:uid(), name:'新的找不同', subject:'生活教育', grade:'低年級', questions:[], spot:{pics:[newSpotPic()]}}; store.sets.push(s); save(); ui.editId = s.id; ui.spmove = null; render(); window.scrollTo(0,0); break; }
     case 'l-lab': tapLabel(+b.dataset.i); break;
     case 'l-spot': tapSpot(+b.dataset.i); break;
