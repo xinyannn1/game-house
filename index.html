@@ -1363,6 +1363,22 @@ button.sp-slot{cursor:pointer}
 .cloud-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .cloud-prev{margin:4px 0;padding-left:1.4em;color:var(--ink);font-size:calc(16px * var(--scale))}
 .cloud-bar .btn{flex:none}
+/* 精簡篩選列：搜尋框＋下拉選單 */
+.filters.compact{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px}
+.filters.compact .find-box{flex:3 1 260px}
+.filters.compact select{flex:1 1 150px;min-width:0;min-height:56px;padding:0 40px 0 14px;border:2px solid var(--line);border-radius:14px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--ink);font:inherit;font-weight:700;font-size:calc(18px * var(--scale));-webkit-appearance:none;appearance:none;cursor:pointer}
+.filters.compact .btn{flex:none}
+@media (max-width:640px){.filters.compact select{flex:1 1 40%}}
+.set-head{align-items:center}
+.new-kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
+.new-kind{display:flex;align-items:center;gap:12px;min-height:72px;padding:12px 14px;border:2px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
+.new-kind:hover,.new-kind:focus-visible{border-color:var(--primary);background:var(--primary-soft)}
+.nk-ico{flex:none;display:grid;place-items:center;width:44px;height:44px}
+.nk-ico svg,.nk-ico img{width:40px;height:40px}
+.nk-txt{display:grid;gap:2px}
+.nk-txt b{font-size:calc(19px * var(--scale))}
+.nk-txt small{color:var(--muted);font-size:calc(15px * var(--scale))}
+.help-list{margin:0;padding-left:1.3em;display:grid;gap:8px;color:var(--ink);line-height:1.6}
 </style>
 
 <div id="app"></div>
@@ -2695,15 +2711,17 @@ function render(){
 function go(screen){ memClear(); boxStop(); stopSpeech(); document.querySelectorAll('.celebrate').forEach(n => n.remove()); ui.screen = screen; render(); window.scrollTo(0,0); }
 
 /* ---------- 首頁 ---------- */
-function renderHome(){
+function renderHome(onlySets){
   const st = store.settings;
   const homeTags = allTags();
   if(st.fTag && st.fTag !== '全部' && !homeTags.includes(st.fTag)) st.fTag = '全部';
-  const fchip = (k, v) => '<button class="fchip" data-act="filter" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(st[k]===v)+'">'+v+'</button>';
-  const filters = '<div class="filters" role="group" aria-label="篩選題庫">'+
-    '<div class="frow"><span class="flabel">科目</span><div class="chips">'+['全部'].concat(SUBJECTS.map(x => x[0])).map(v => fchip('fSubj', v)).join('')+'</div></div>'+
-    '<div class="frow"><span class="flabel">年級</span><div class="chips">'+BANDS.map(x => fchip('fBand', x[0])).join('')+'</div></div>'+
-    (homeTags.length ? '<div class="frow"><span class="flabel">標籤</span><div class="chips">'+['全部'].concat(homeTags).map(v => '<button class="fchip" data-act="filter" data-k="fTag" data-v="'+esc(v)+'" aria-pressed="'+((st.fTag||'全部')===v)+'">'+(v==='全部'?'全部':'#'+esc(v))+'</button>').join('')+'</div></div>' : '')+'</div>';
+  const opt = (v, label, cur) => '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(label)+'</option>';
+  const filters = '<div class="filters compact" role="search" aria-label="找題庫">'+
+    '<div class="find-box">'+I.search+'<input type="search" id="home-find" data-f="home-text" value="'+esc(ui.homeText||'')+'" placeholder="搜尋題庫名稱或標籤" aria-label="搜尋題庫"></div>'+
+    '<select data-fs="fSubj" aria-label="科目">'+['全部'].concat(SUBJECTS.map(x => x[0])).map(v => opt(v, v==='全部'?'全部科目':v, st.fSubj)).join('')+'</select>'+
+    '<select data-fs="fBand" aria-label="年級">'+BANDS.map(x => opt(x[0], x[0]==='全部'?'全部年級':x[0], st.fBand)).join('')+'</select>'+
+    (homeTags.length ? '<select data-fs="fTag" aria-label="標籤">'+['全部'].concat(homeTags).map(v => opt(v, v==='全部'?'全部標籤':'#'+v, st.fTag||'全部')).join('')+'</select>' : '')+
+  '</div>';
   const anyPlayable = store.sets.some(s => playable(s).length || sortOK(s) || labelOK(s) || sentOK(s) || boxOK(s) || sceneOK(s) || listenOK(s) || spotOK(s) || traceOK(s) || spellOK(s));
   const cards = store.sets.map(s => {
     if(!gameOK(s, st.game)) return '';
@@ -2711,6 +2729,7 @@ function renderHome(){
     if(st.fSubj !== '全部' && s.subject !== st.fSubj) return '';
     if(!inBand(s.grade, st.fBand)) return '';
     if(st.fTag && st.fTag !== '全部' && !setTags(s).includes(st.fTag)) return '';
+    if(!homeTextOK(s)) return '';
     return '<button class="set-card" data-act="play" data-id="'+s.id+'">'+
       '<span class="chip subj-'+subjKey(s.subject)+'">'+esc(s.subject)+'</span>'+
       '<span class="set-name">'+esc(s.name)+'</span>'+
@@ -2723,14 +2742,23 @@ function renderHome(){
     '<span class="g-ico">'+gameSvg(g[0])+'</span>'+
     '<span class="g-txt"><span class="g-name">'+g[1]+'</span><span class="g-desc">'+g[2]+'</span></span>'+
     '<span class="g-on">'+I.check+'選這個</span></button>').join('')+'</div>';
+  const setsHTML = (cards ? '<div class="set-grid">'+cards+'</div>' : '<div class="empty">'+(anyPlayable ? (st.game==='spell' ? '這個分類沒有可以玩拼字母／拼注音的題庫（需要拼字資料）。請換一個科目或年級，或請老師在題庫裡加入拼字資料。' : st.game==='trace' ? '這個分類沒有可以玩描字的題庫（需要描字資料）。請換一個科目或年級，或請老師在題庫裡加入描字資料。' : st.game==='spot' ? '這個分類沒有可以玩找不同的題庫（需要找不同資料）。請換一個科目或年級，或請老師在題庫裡加入找不同資料。' : st.game==='listen' ? '這個分類沒有可以玩聽音找圖的題庫（需要選擇題，正確答案和錯誤選項都要有圖片）。請換一個科目或年級。' : st.game==='scene' ? '這個分類沒有可以玩情境選擇的題庫（需要情境資料，或社會、生活教育、特殊需求的選擇題）。請換一個科目或年級。' : st.game==='box' ? '這個分類沒有可以玩開箱與轉盤的題庫（需要開箱卡片）。請換一個科目或年級，或請老師在題庫裡加入開箱卡片。' : st.game==='sent' ? '這個分類沒有可以玩句子排排看的題庫（需要句子資料）。請換一個科目或年級，或請老師在題庫裡加入句子資料。' : st.game==='match' ? '這個分類沒有可以玩配對連連看的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='mem' ? '這個分類沒有可以玩翻牌記憶的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='label' ? '這個分類沒有可以玩圖解標示的題庫（需要底圖和標示）。請換一個科目或年級，或請老師在題庫裡加入標示資料。' : st.game==='sort' ? '這個分類沒有可以玩分類放放看的題庫（需要設定類別和卡片）。請換一個科目或年級，或請老師在題庫裡加入分類資料。' : '這個分類還沒有題庫。請換一個科目或年級，或請老師到「老師專區」新增。') : '還沒有可以玩的題庫。請老師到「老師專區」新增題目。')+'</div>');
+  if(onlySets){ const el = document.getElementById('home-sets'); if(el) el.innerHTML = setsHTML; return; }
   app.innerHTML = '<div class="screen home">'+
     '<header class="topbar"><div class="brand">'+LOGO+'<h1>學習遊戲屋</h1></div>'+
     '<div class="top-actions">'+(fsSupported()?'<button class="btn ghost" data-act="fullscreen" aria-label="'+(fsEl()?'離開全螢幕':'全螢幕')+'">'+I.full+'<span class="fs-t">'+(fsEl()?'離開全螢幕':'全螢幕')+'</span></button>':'')+
     '<button class="btn secondary" data-act="teacher">老師專區</button></div></header>'+
     '<p class="lead">先選遊戲，再選一個題庫。</p>'+ games + (anyPlayable ? filters : '')+
-    (cards ? '<div class="set-grid">'+cards+'</div>' : '<div class="empty">'+(anyPlayable ? (st.game==='spell' ? '這個分類沒有可以玩拼字母／拼注音的題庫（需要拼字資料）。請換一個科目或年級，或請老師在題庫裡加入拼字資料。' : st.game==='trace' ? '這個分類沒有可以玩描字的題庫（需要描字資料）。請換一個科目或年級，或請老師在題庫裡加入描字資料。' : st.game==='spot' ? '這個分類沒有可以玩找不同的題庫（需要找不同資料）。請換一個科目或年級，或請老師在題庫裡加入找不同資料。' : st.game==='listen' ? '這個分類沒有可以玩聽音找圖的題庫（需要選擇題，正確答案和錯誤選項都要有圖片）。請換一個科目或年級。' : st.game==='scene' ? '這個分類沒有可以玩情境選擇的題庫（需要情境資料，或社會、生活教育、特殊需求的選擇題）。請換一個科目或年級。' : st.game==='box' ? '這個分類沒有可以玩開箱與轉盤的題庫（需要開箱卡片）。請換一個科目或年級，或請老師在題庫裡加入開箱卡片。' : st.game==='sent' ? '這個分類沒有可以玩句子排排看的題庫（需要句子資料）。請換一個科目或年級，或請老師在題庫裡加入句子資料。' : st.game==='match' ? '這個分類沒有可以玩配對連連看的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='mem' ? '這個分類沒有可以玩翻牌記憶的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='label' ? '這個分類沒有可以玩圖解標示的題庫（需要底圖和標示）。請換一個科目或年級，或請老師在題庫裡加入標示資料。' : st.game==='sort' ? '這個分類沒有可以玩分類放放看的題庫（需要設定類別和卡片）。請換一個科目或年級，或請老師在題庫裡加入分類資料。' : '這個分類還沒有題庫。請換一個科目或年級，或請老師到「老師專區」新增。') : '還沒有可以玩的題庫。請老師到「老師專區」新增題目。')+'</div>')+
+    '<div id="home-sets">'+setsHTML+'</div>'+
     '</div>';
 }
+function homeTextOK(s){
+  const kw = String(ui.homeText||'').trim().toLowerCase(); if(!kw) return true;
+  const hay = [s.name, s.subject, s.grade].concat(setTags(s)).join(' ').toLowerCase();
+  return kw.split(/\s+/).every(w => hay.includes(w.replace(/^[#＃]/, '')));
+}
+// 首頁搜尋：只重畫題庫列表，打字（含注音輸入）不會被打斷
+function refreshHomeSets(){ renderHome(true); }
 
 /* ---------- 第十個遊戲：聽音找圖 ---------- */
 // 只播聲音、不顯示題目文字，學生點出對的圖卡。共用選擇題（正確答案和至少 1 個錯誤選項有圖片）。
@@ -5976,12 +6004,12 @@ function setMatches(s){
 }
 function findBarHTML(){
   const q = ui.find || {}, tags = allTags();
-  const chip = (k, v, label, on) => '<button class="fchip small" data-act="find" data-k="'+k+'" data-v="'+esc(v)+'" aria-pressed="'+on+'">'+label+'</button>';
-  return '<div class="filters find-bar" role="search">'+
-    '<div class="frow"><label class="flabel" for="find-in">搜尋</label><div class="find-box">'+I.search+'<input type="search" id="find-in" data-f="find-text" value="'+esc(q.text||'')+'" placeholder="輸入題庫名稱或標籤"></div>'+
-      '<button class="btn small" data-act="find-clear" id="find-clear"'+((q.text || (q.subj && q.subj !== '全部') || q.tag) ? '' : ' hidden')+'>清除搜尋</button></div>'+
-    '<div class="frow"><span class="flabel">科目</span><div class="chips">'+['全部'].concat(SUBJECTS.map(x => x[0])).map(v => chip('subj', v, esc(v), (q.subj||'全部') === v)).join('')+'</div></div>'+
-    (tags.length ? '<div class="frow"><span class="flabel">標籤</span><div class="chips">'+chip('tag', '', '全部', !q.tag)+tags.map(t => chip('tag', t, '#'+esc(t), q.tag === t)).join('')+'</div></div>' : '<p class="note">在題庫裡加上「自訂標籤」，就可以用標籤分類和搜尋。</p>')+
+  const opt = (v, label, cur) => '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(label)+'</option>';
+  return '<div class="filters compact find-bar" role="search" aria-label="找題庫">'+
+    '<div class="find-box">'+I.search+'<input type="search" id="find-in" data-f="find-text" value="'+esc(q.text||'')+'" placeholder="搜尋題庫名稱或標籤" aria-label="搜尋題庫"></div>'+
+    '<select data-fs="find-subj" aria-label="科目">'+['全部'].concat(SUBJECTS.map(x => x[0])).map(v => opt(v, v==='全部'?'全部科目':v, q.subj||'全部')).join('')+'</select>'+
+    (tags.length ? '<select data-fs="find-tag" aria-label="標籤">'+opt('', '全部標籤', q.tag||'')+tags.map(t => opt(t, '#'+t, q.tag||'')).join('')+'</select>' : '')+
+    '<button class="btn small" data-act="find-clear" id="find-clear"'+((q.text || (q.subj && q.subj !== '全部') || q.tag) ? '' : ' hidden')+'>清除搜尋</button>'+
   '</div>';
 }
 function setRowsHTML(){
@@ -5989,6 +6017,47 @@ function setRowsHTML(){
   const any = ui.find && (ui.find.text || (ui.find.subj && ui.find.subj !== '全部') || ui.find.tag);
   return (any ? '<p class="find-count" role="status">找到 '+list.length+' 個題庫</p>' : '')+
     (list.length ? list.map(setRowHTML).join('') : store.sets.length ? '<div class="empty">沒有符合的題庫，請換一個關鍵字、科目或標籤。</div>' : '<div class="empty">還沒有題庫，按「新增題庫」開始。</div>');
+}
+const NEW_KINDS = [
+  ['new-set', 'pick', '一般題庫', '選擇題，可以玩圖卡選選看、對不對、配對連連看、翻牌記憶、聽音找圖'],
+  ['new-label-set', 'label', '圖解標示', '一張底圖和圖上的名稱'],
+  ['new-sent-set', 'sent', '句子', '排句子、填空格'],
+  ['new-box-set', 'box', '開箱卡片', '說說看、猜謎，老師帶著玩'],
+  ['new-scene-set', 'scene', '情境', '生活情境和幾個做法'],
+  ['new-spot-set', 'spot', '找不同', '找一找、找不同'],
+  ['new-trace-set', 'trace', '描字', '國字、注音、英文字母、數字、運筆線條'],
+  ['new-spell-set', 'spell', '拼字', '拼字母、拼注音']
+];
+function newPickModal(){
+  closeModal();
+  const back = document.createElement('div'); back.className = 'modal-back'; back.id = 'modal-back';
+  back.innerHTML = '<div class="modal quick" role="dialog" aria-modal="true" aria-labelledby="np-title"><h2 id="np-title">要新增哪一種題庫？</h2>'+
+    '<div class="new-kinds">'+NEW_KINDS.map(k => '<button class="new-kind" data-act="'+k[0]+'"><span class="nk-ico">'+gameIcon(k[1])+'</span><span class="nk-txt"><b>'+k[2]+'</b><small>'+k[3]+'</small></span></button>').join('')+'</div>'+
+    '<div class="row-actions"><button class="btn secondary" data-act="modal-close">取消</button></div></div>';
+  app.appendChild(back);
+  const f = back.querySelector('.new-kind'); if(f) f.focus();
+}
+function setsHelpModal(){
+  closeModal();
+  const back = document.createElement('div'); back.className = 'modal-back'; back.id = 'modal-back';
+  back.innerHTML = '<div class="modal quick" role="dialog" aria-modal="true" aria-labelledby="sh-title"><h2 id="sh-title">題庫說明</h2>'+
+    '<ul class="help-list">'+
+    '<li>每個題庫是一回合的題目，建議 5 到 10 題。</li>'+
+    '<li><b>一般題庫</b>（選擇題）可以玩「圖卡選選看」「對不對」「配對連連看」「翻牌記憶」。配對連連看和翻牌記憶只用選擇題，題目配正確答案就是一對，至少要 2 題。</li>'+
+    '<li>「聽音找圖」用正確答案和錯誤選項都有圖片的選擇題。</li>'+
+    '<li>加入「分類資料」（2 到 3 個類別和要分類的卡片），就能玩「分類放放看」。</li>'+
+    '<li>加入「標示資料」（一張底圖和圖上的名稱），就能玩「圖解標示」。</li>'+
+    '<li>加入「句子資料」（用「／」分好詞的短句子），就能玩「句子排排看」。</li>'+
+    '<li>加入「開箱卡片」（說說看、猜謎這類不用選項、用說的題目），就能玩老師帶著玩的「開箱與轉盤」。</li>'+
+    '<li>加入「情境資料」（生活情境和幾個做法，每個做法寫選了以後會發生什麼事），就能玩「情境選擇」；社會、生活教育、特殊需求的選擇題也能直接玩情境選擇。</li>'+
+    '<li>加入「找不同資料」（一張情境圖和要找的東西，或左右兩張圖找不一樣），就能玩「找不同」。</li>'+
+    '<li>加入「描字資料」，只要填要描的字（國字、注音、英文字母、數字，或〔圓圈〕這類運筆線條），就能玩「描字」。</li>'+
+    '<li>加入「拼字資料」，就能玩「拼字母／拼注音」。</li>'+
+    '<li>複製題庫可以做出簡易版和進階版。</li>'+
+    '<li>每個題庫可以加上「自訂標籤」（例如：第一單元、期中評量、某位學生的個別化計畫），再用搜尋框和下拉選單找出來。</li>'+
+    '</ul><div class="row-actions"><button class="btn primary" data-act="modal-close">知道了</button></div></div>';
+  app.appendChild(back);
+  const f = back.querySelector('.btn'); if(f) f.focus();
 }
 function refreshSetRows(){ const el = document.getElementById('t-list'); if(el) el.innerHTML = setRowsHTML(); }
 function setRowHTML(s){
@@ -6004,9 +6073,7 @@ function setRowHTML(s){
   }
 }
 function setListHTML(){
-  return '<div class="row-actions"><h2>我的題庫</h2><button class="btn primary" data-act="new-set">＋ 新增題庫</button><button class="btn secondary" data-act="new-label-set">'+gameIcon('label')+'＋ 新增圖解標示題庫</button><button class="btn secondary" data-act="new-sent-set">'+gameIcon('sent')+'＋ 新增句子題庫</button><button class="btn secondary" data-act="new-box-set">'+gameIcon('box')+'＋ 新增開箱卡片題庫</button><button class="btn secondary" data-act="new-scene-set">'+gameIcon('scene')+'＋ 新增情境題庫</button><button class="btn secondary" data-act="new-spot-set">'+gameIcon('spot')+'＋ 新增找不同題庫</button><button class="btn secondary" data-act="new-trace-set">'+gameIcon('trace')+'＋ 新增描字題庫</button><button class="btn secondary" data-act="new-spell-set">'+gameIcon('spell')+'＋ 新增拼字題庫</button></div>'+
-    '<p class="note">每個題庫是一回合的題目，建議 5 到 10 題。同一個題庫可以玩「圖卡選選看」「對不對」「配對連連看」「翻牌記憶」四種遊戲（配對連連看和翻牌記憶只用選擇題，題目配正確答案就是一對，至少要 2 題）；在題庫裡加入「分類資料」（2 到 3 個類別和要分類的卡片），就能玩「分類放放看」；加入「標示資料」（一張底圖和圖上的名稱），就能玩「圖解標示」；加入「句子資料」（用「／」分好詞的短句子），就能玩「句子排排看」。加入「開箱卡片」（說說看、猜謎這類不用選項、用說的題目），就能玩老師帶著玩的「開箱與轉盤」。加入「情境資料」（生活情境和幾個做法，每個做法寫選了以後會發生什麼事），就能玩「情境選擇」；社會、生活教育、特殊需求的選擇題也能直接玩情境選擇。複製題庫可以做出簡易版和進階版。「聽音找圖」用正確答案和錯誤選項都有圖片的選擇題。加入「找不同資料」（一張情境圖和要找的東西，或左右兩張圖找不一樣），就能玩「找不同」。每個題庫可以加上「自訂標籤」（例如：第一單元、期中評量、某位學生的個別化計畫），再用下面的搜尋找出來。</p>'+
-    '<p class="note">描字：在題庫裡加入「描字資料」，只要填要描的字（國字、注音、英文字母、數字，或〔圓圈〕這類運筆線條），就能玩「描字」。</p>'+
+  return '<div class="row-actions set-head"><h2>我的題庫</h2><button class="btn primary" data-act="new-pick">＋ 新增題庫</button><button class="btn secondary" data-act="sets-help" aria-label="題庫說明">說明</button></div>'+
     findBarHTML()+
     '<div class="t-list" id="t-list">'+setRowsHTML()+'</div>';
 }
@@ -7171,6 +7238,8 @@ app.addEventListener('click', e => {
     case 'leave': play.confirm = false; go(play.preview ? 'teacher' : 'home'); break;
     case 'again': startPlay(play.setId, play.game); break;
     case 'tab': ui.tab = b.dataset.tab; ui.editId = null; render(); break;
+    case 'new-pick': newPickModal(); break;
+    case 'sets-help': setsHelpModal(); break;
     case 'new-set': { const s = {id:uid(), name:'新的題庫', subject:'特殊需求', grade:'低年級', questions:[qq('','','',[o('','',1),o('',''),o('','')])]}; store.sets.push(s); save(); ui.editId = s.id; render(); window.scrollTo(0,0); break; }
     case 'edit': ui.editId = b.dataset.id; ui.lmove = null; ui.spmove = null; render(); window.scrollTo(0,0); break;
     case 'back-list': ui.editId = null; render(); break;
@@ -7221,6 +7290,7 @@ app.addEventListener('input', e => {
   else if(f==='qtext' && set){ set.questions[qi].text = t.value; saveSoon(); refreshWarn(qi); refreshZy(qi); }
   else if(f==='qhint' && set){ set.questions[qi].hint = t.value; saveSoon(); }
   else if(f==='qpair' && set){ set.questions[qi].pairText = t.value; saveSoon(); }
+  else if(f==='home-text'){ ui.homeText = t.value; refreshHomeSets(); }
   else if(f==='find-text'){ ui.find = ui.find || {}; ui.find.text = t.value; refreshSetRows(); const fc = document.getElementById('find-clear'); if(fc) fc.hidden = !(t.value.trim() || (ui.find.subj && ui.find.subj !== '全部') || ui.find.tag); }
   else if(f==='imp-tags' && ui.imp){ ui.imp.tags = t.value; }
   else if(f==='qlisten' && set){ set.questions[qi].listen = t.value; saveSoon(); refreshWarn(qi); }
@@ -7253,6 +7323,14 @@ app.addEventListener('input', e => {
     setImage(fqi, foi, v, fld.dataset.sk); fld.querySelector('.prev').textContent = v; saveSoon(); if(fld.dataset.sk === 'lp') refreshLabelWarn(); else if(fld.dataset.sk === 'spt') refreshSpotFig(fqi); else if(fld.dataset.sk === 'scn') refreshSceneWarn(fqi, Math.floor(foi/10)); else if(fld.dataset.sk === 'box' || fld.dataset.sk === 'boxa') refreshBoxWarn(); else if(fld.dataset.sk) refreshSortWarn(); else refreshWarn(fqi);
   }
   else if(f==='imp-name' && ui.imp){ ui.imp.name = t.value; }
+});
+app.addEventListener('change', e => {
+  const t = e.target, k = t.dataset && t.dataset.fs; if(!k) return;
+  if(k === 'fSubj' || k === 'fBand' || k === 'fTag'){ store.settings[k] = t.value; save(); refreshHomeSets(); return; }
+  ui.find = ui.find || {};
+  if(k === 'find-subj') ui.find.subj = t.value; else if(k === 'find-tag') ui.find.tag = t.value;
+  refreshSetRows();
+  const fc = document.getElementById('find-clear'); if(fc) fc.hidden = !(String(ui.find.text||'').trim() || (ui.find.subj && ui.find.subj !== '全部') || ui.find.tag);
 });
 app.addEventListener('change', async e => {
   const t = e.target, f = t.dataset.f; if(!f) return;
