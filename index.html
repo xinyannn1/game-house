@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>學習遊戲屋</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1D4ED8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F172A" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="學習遊戲屋">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1417,6 +1426,7 @@ const BANDS = [['全部',null],['低年級',['低年級']],['中年級',['中年
 function inBand(grade, band){ const b = BANDS.find(x => x[0]===band); grade = normGrade(grade); return !b || !b[1] || grade === '不分年級' || b[1].includes(grade); }
 
 const I = {
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>',
   speaker:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
   next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>',
@@ -2693,7 +2703,28 @@ function chime(){
   }catch(e){}
 }
 // 全螢幕：手機也顯示按鈕。iPhone 的 Safari 不讓網頁進入全螢幕，或網頁被擋下時，改顯示操作說明
-function fsSupported(){ return true; }
+function fsSupported(){ return !isStandalone(); }
+/* 安裝成 App（PWA）：Chrome／Edge／Android 用瀏覽器的安裝視窗；iPad、iPhone 顯示「加入主畫面」的步驟 */
+let installEvt = null;
+const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const isIOS = () => /iP(hone|od|ad)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const canInstall = () => !isStandalone() && (!!installEvt || isIOS());
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if(ui.screen === 'home') render(); });
+window.addEventListener('appinstalled', () => { installEvt = null; if(ui.screen === 'home') render(); });
+async function doInstall(){
+  if(installEvt){ const ev = installEvt; ev.prompt(); try{ await ev.userChoice; }catch(e){} installEvt = null; if(ui.screen === 'home') render(); return; }
+  closeModal();
+  const back = document.createElement('div'); back.className = 'modal-back'; back.id = 'modal-back';
+  back.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="in-title"><h2 id="in-title">安裝到主畫面</h2>'+
+    '<p>在 iPad、iPhone 請用 <b>Safari</b> 開啟這個網頁，然後：</p><ol class="fs-steps">'+
+    '<li>點網址列旁邊的「<b>分享</b>」按鈕（方框加向上箭頭）。</li>'+
+    '<li>往下找到「<b>加入主畫面</b>」，點它。</li>'+
+    '<li>按右上角的「<b>加入</b>」。主畫面就會出現「學習遊戲屋」的圖示，打開就是全螢幕。</li></ol>'+
+    '<p>第一次打開 App 後，請到「老師專區」重新登入一次，題庫才會從雲端同步過來。</p>'+
+    '<div class="row-actions"><button class="btn primary" data-act="modal-close">知道了</button></div></div>';
+  app.appendChild(back);
+  const b = back.querySelector('.btn'); if(b) try{ b.focus(); }catch(e){}
+}
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 function fsHelp(){
   closeModal();
@@ -2776,7 +2807,7 @@ function renderHome(onlySets){
   if(onlySets){ const el = document.getElementById('home-sets'); if(el) el.innerHTML = setsHTML; return; }
   app.innerHTML = '<div class="screen home">'+
     '<header class="topbar"><div class="brand">'+LOGO+'<h1>學習遊戲屋</h1></div>'+
-    '<div class="top-actions">'+(fsSupported()?'<button class="btn ghost" data-act="fullscreen" aria-label="'+(fsEl()?'離開全螢幕':'全螢幕')+'">'+I.full+'<span class="fs-t">'+(fsEl()?'離開全螢幕':'全螢幕')+'</span></button>':'')+
+    '<div class="top-actions">'+(canInstall()?'<button class="btn ghost" data-act="install">'+I.download+'<span class="fs-t">安裝到主畫面</span></button>':'')+(fsSupported()?'<button class="btn ghost" data-act="fullscreen" aria-label="'+(fsEl()?'離開全螢幕':'全螢幕')+'">'+I.full+'<span class="fs-t">'+(fsEl()?'離開全螢幕':'全螢幕')+'</span></button>':'')+
     '<button class="btn secondary" data-act="teacher">老師專區</button></div></header>'+
     (anyPlayable ? filters : '')+'<p class="lead">先選遊戲，再選一個題庫。</p>'+ games+
     '<div id="home-sets">'+setsHTML+'</div>'+
@@ -7269,6 +7300,7 @@ app.addEventListener('click', e => {
     case 'again': startPlay(play.setId, play.game); break;
     case 'tab': ui.tab = b.dataset.tab; ui.editId = null; render(); break;
     case 'new-pick': newPickModal(); break;
+    case 'install': doInstall(); break;
     case 'sets-help': setsHelpModal(); break;
     case 'new-set': { const s = {id:uid(), name:'新的題庫', subject:'特殊需求', grade:'低年級', questions:[qq('','','',[o('','',1),o('',''),o('','')])]}; store.sets.push(s); save(); ui.editId = s.id; render(); window.scrollTo(0,0); break; }
     case 'edit': ui.editId = b.dataset.id; ui.lmove = null; ui.spmove = null; render(); window.scrollTo(0,0); break;
@@ -7447,6 +7479,8 @@ document.addEventListener('keydown', e => {
 window.gameHouse = { getStore: () => store, save, render, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, uid, freshSamples, sampleKey };
 load();
 render();
+// 離線功能
+if('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 if(window.cloudSync) window.cloudSync.ready();
 })();
 </script>
