@@ -36,7 +36,7 @@ function paint(){
   let h;
   if(state === 'off') h = '<span>雲端備份還沒設定（請管理者填好 firebase-config.js）。</span>';
   else if(state === 'loading') h = '<span>正在連線…</span>';
-  else if(!user) h = '<span>登入後，題庫會自動存到雲端，換裝置也能用。</span><button class="btn small blue" data-cloud="in">用 Google 帳號登入</button>';
+  else if(!user) h = '<span>登入後，題庫會自動存到雲端，換裝置也能用。</span><button class="btn small secondary" data-cloud="hub" data-tab="plaza">題庫廣場</button><button class="btn small blue" data-cloud="in">用 Google 帳號登入</button>';
   else h = (user.photoURL ? '<img src="' + esc(user.photoURL) + '" alt="" referrerpolicy="no-referrer">' : '') +
     '<span><b>' + esc(user.displayName || '老師') + '</b>　' + esc(user.email || '') + '</span>' +
     '<button class="btn small blue" data-cloud="hub" data-tab="plaza">題庫廣場</button>' +
@@ -67,6 +67,7 @@ async function syncNow(full){
       const snap = await fs.getDocs(col), cloud = {};
       snap.forEach(d => { cloud[d.id] = d.data(); });
       const local = {}; store.sets.forEach(s => { local[s.id] = s; });
+      const pristine = new Set(g.freshSamples().map(g.sampleKey));
       for(const id in cloud){
         const c = cloud[id], l = local[id], m = meta.sets[id];
         if(c.deleted){
@@ -75,8 +76,11 @@ async function syncNow(full){
         }
         let cs; try{ cs = JSON.parse(c.json); }catch(e){ continue; }
         if(!l){
-          // 範例題庫每台裝置都會自動產生（編號不同）：換成雲端那一份，避免重複
-          if(cs.sample){ const dup = store.sets.find(s => s.sample && s.name === cs.name && !meta.sets[s.id] && !cloud[s.id]); if(dup) store.sets = store.sets.filter(s => s !== dup); }
+          // 這台已經刪掉、還沒通知雲端的題庫：不要再抓回來（下面會在雲端標記刪除）
+          if(m && (c.updatedAt || 0) <= (m.at || 0)) continue;
+          // 內建範例改放在題庫廣場：雲端舊的、沒改過的範例不再抓回「我的題庫」，並在雲端標記刪除
+          if(cs.sample && pristine.has(g.sampleKey(cs))){ meta.sets[id] = {h: 'sample', at: 0}; continue; }
+          if(cs.sample) cs.sample = false;
           store.sets.push(cs); meta.sets[id] = {h: hash(c.json), at: c.updatedAt || 0}; changed = true; continue;
         }
         const lj = JSON.stringify(l), lh = hash(lj);
@@ -334,6 +338,8 @@ function saveShare(id){
 /* 題庫廣場／別人分享給我／檢舉審核 */
 let hub = {tab: 'plaza', items: [], kw: '', subj: '', grade: '', open: {}};
 function openHub(tab){
+  if(!db){ const g = GH(); if(g) g.setStatus(configured ? '正在連線雲端，請稍等幾秒再按一次。' : '題庫廣場還沒設定。', true); return; }
+  if(!user && tab !== 'plaza') tab = 'plaza';
   hub.tab = tab; hub.items = []; hub.open = {}; hub.loading = true; hub.err = ''; hub.flash = null;
   openCloudModal('<div class="cloud-hub"></div>', true);
   paintHub(); loadHub();
@@ -390,11 +396,11 @@ function cardHTML(x){
   }else{
     acts = '<button class="btn small secondary" data-cloud="hub-peek" data-id="' + esc(x.id) + '">' + (hub.open[x.id] ? '收起題目' : '看題目') + '</button>' +
       '<button class="btn small blue" data-cloud="hub-copy" data-id="' + esc(x.id) + '">複製到我的題庫</button>' +
-      (mine ? '' : '<button class="btn small" data-cloud="hub-report" data-id="' + esc(x.id) + '">檢舉</button>') +
+      (mine || !user ? '' : '<button class="btn small" data-cloud="hub-report" data-id="' + esc(x.id) + '">檢舉</button>') +
       (hub.tab === 'inbox' ? '<button class="btn small" data-cloud="inbox-del" data-id="' + esc(x.inboxId || '') + '">移除</button>' : '');
   }
   return '<article class="cloud-card">' +
-    '<h3>' + esc(x.name || '未命名題庫') + (mine ? '<span class="cloud-tag">我分享的</span>' : '') + (x.blocked ? '<span class="cloud-tag">已下架</span>' : '') + '</h3>' +
+    '<h3>' + esc(x.name || '未命名題庫') + (x.official ? '<span class="cloud-tag">範例</span>' : mine ? '<span class="cloud-tag">我分享的</span>' : '') + (x.blocked ? '<span class="cloud-tag">已下架</span>' : '') + '</h3>' +
     '<p class="cloud-meta">' + meta + '</p>' +
     '<p class="cloud-meta">作者：' + esc(x.ownerName || '老師') + (x.gone ? '　（作者已停止分享）' : '　被複製 ' + (x.copies || 0) + ' 次') + '</p>' +
     ((x.tags || []).length ? '<p class="cloud-meta">' + x.tags.map(t => '#' + esc(t)).join('　') + '</p>' : '') +
@@ -404,7 +410,7 @@ function cardHTML(x){
 }
 function paintHub(){
   const el = modal && modal.querySelector('.cloud-hub'); if(!el) return;
-  const g = GH(), tabs = [['plaza', '題庫廣場'], ['inbox', '別人分享給我']].concat(isAdmin ? [['admin', '檢舉審核']] : []);
+  const g = GH(), tabs = [['plaza', '題庫廣場']].concat(user ? [['inbox', '別人分享給我']] : [], isAdmin ? [['admin', '檢舉審核']] : []);
   const list = hub.tab === 'admin' ? hub.items : hub.items.filter(hubMatch);
   const sel = (id, v, opts, all) => '<select id="' + id + '" data-cloudf="' + id + '"><option value="">' + all + '</option>' + opts.map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
   const empty = hub.tab === 'plaza' ? '題庫廣場還沒有題庫。在「我的題庫」按「分享」，選「公開到題庫廣場」，就會出現在這裡。' :
@@ -415,17 +421,20 @@ function paintHub(){
     (hub.tab !== 'admin' ? '<div class="cloud-find"><input type="search" id="cloud-kw" data-cloudf="kw" value="' + esc(hub.kw) + '" placeholder="搜尋題庫名稱、標籤或作者" aria-label="搜尋">' +
       sel('subj', hub.subj, g.SUBJECTS.map(x => x[0]), '全部科目') + sel('grade', hub.grade, g.GRADES, '全部年級') + '</div>' : '') +
     '<p class="cloud-msg' + (hub.flash && hub.flash.warn ? ' warn' : '') + '" role="status">' + esc(hub.flash ? hub.flash.txt : '') + '</p>' +
+    (hub.tab === 'admin' ? '<div class="cloud-admin-tools"><p class="cloud-note">內建範例題庫放在題庫廣場，作者顯示「學習遊戲屋」。網站新增範例後，按這裡更新。</p><button class="btn small secondary" data-cloud="adm-samples">發布／更新內建範例到題庫廣場</button></div>' : '') +
     (hub.loading ? '<p class="cloud-note">讀取中…</p>' : hub.err ? '<p class="cloud-note warn">' + esc(hub.err) + '</p>' :
       list.length ? '<div class="cloud-list">' + list.map(cardHTML).join('') + '</div>' :
       '<p class="cloud-note">' + (hub.items.length ? '沒有符合的題庫，請換一個關鍵字、科目或年級。' : empty) + '</p>');
 }
-document.addEventListener('input', e => {
+['input', 'change', 'compositionend'].forEach(ev => document.addEventListener(ev, e => {
+  if(ev === 'change' && e.target && e.target.tagName !== 'SELECT') return;
+  if(e.isComposing) return; // 注音輸入選字中先不重畫
   const k = e.target && e.target.dataset && e.target.dataset.cloudf; if(!k || !modal) return;
   if(k === 'kw') hub.kw = e.target.value; else if(k === 'subj') hub.subj = e.target.value; else if(k === 'grade') hub.grade = e.target.value;
   const pos = k === 'kw' ? e.target.selectionStart : null;
   paintHub();
   const f = modal.querySelector('[data-cloudf="' + k + '"]'); if(f){ f.focus(); if(pos != null) try{ f.setSelectionRange(pos, pos); }catch(e){} }
-});
+}));
 
 async function copyShared(id){
   const g = GH(), x = hub.items.find(i => i.id === id); if(!x) return;
@@ -434,7 +443,7 @@ async function copyShared(id){
   s.from = {author: x.ownerName || '', shareId: x.id};
   g.getStore().sets.push(s); g.save();
   say('已複製到「我的題庫」：' + (s.name || '題庫') + '。關閉這個視窗就能看到、修改或讓學生玩。');
-  try{ await fs.updateDoc(fs.doc(db, 'shared', x.id), {copies: fs.increment(1)}); x.copies = (x.copies || 0) + 1; }catch(e){}
+  if(user) try{ await fs.updateDoc(fs.doc(db, 'shared', x.id), {copies: fs.increment(1)}); x.copies = (x.copies || 0) + 1; }catch(e){}
   if(g.screen() !== 'play') g.render();
 }
 function openReport(id){
@@ -471,6 +480,27 @@ async function adminAct(id, ok){
   }catch(e){ say(errTxt(e), true); }
 }
 
+// 管理者：把內建範例發布成公開題庫（編號固定，重按只會更新，不會重複）
+async function publishSamples(){
+  const g = GH(); if(!isAdmin || !g) return;
+  const list = g.freshSamples(), now = Date.now();
+  let n = 0;
+  say('發布中…（共 ' + list.length + ' 份）');
+  try{
+    for(const s of list){
+      const setId = 'sx-' + hash(s.name).replace(/[^a-z0-9]/g, '');
+      const copy = JSON.parse(JSON.stringify(s)); copy.sample = false;
+      const j = JSON.stringify(copy);
+      const c = {json: j, name: s.name || '', subject: s.subject || '', grade: s.grade || '', tags: Array.isArray(s.tags) ? s.tags : [],
+        qn: Array.isArray(s.questions) ? s.questions.length : 0, ownerUid: user.uid, ownerName: '學習遊戲屋', official: true,
+        setId, visibility: 'public', updatedAt: now - n};
+      const ref = fs.doc(db, 'shared', user.uid + '_' + setId), cur = await fs.getDoc(ref);
+      if(cur.exists()) await fs.updateDoc(ref, c); else await fs.setDoc(ref, Object.assign({}, c, {hidden: false, reports: 0, copies: 0}));
+      n++; if(n % 10 === 0) say('發布中…' + n + '／' + list.length);
+    }
+    say('已發布 ' + n + ' 份內建範例到題庫廣場。');
+  }catch(e){ console.warn(e); say(errTxt(e) + '（已完成 ' + n + ' 份）', true); }
+}
 function onShareClick(a, b){
   const id = b.dataset.id;
   if(a === 'share') openShare(id);
@@ -484,6 +514,7 @@ function onShareClick(a, b){
   else if(a === 'report-cancel') openHub(b.dataset.tab);
   else if(a === 'report-send') sendReport(id, b.dataset.tab);
   else if(a === 'inbox-del'){ if(!id) return; fs.deleteDoc(fs.doc(db, 'shareTo', myEmail(), 'items', id)).then(() => { hub.items = hub.items.filter(x => x.inboxId !== id); paintHub(); }).catch(e => say(errTxt(e), true)); }
+  else if(a === 'adm-samples') publishSamples();
   else if(a === 'adm-ok') adminAct(id, true);
   else if(a === 'adm-block') adminAct(id, false);
 }

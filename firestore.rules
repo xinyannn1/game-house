@@ -14,9 +14,10 @@ service cloud.firestore {
 
     // 分享出去的題庫（編號＝老師編號_題庫編號）
     match /shared/{id} {
-      allow read: if signedIn() && (
+      // 公開且沒被隱藏的題庫：不用登入也能看（學生的平板也能到題庫廣場挑題庫）
+      allow read: if (resource != null && resource.data.visibility == 'public' && resource.data.hidden == false)
+        || signedIn() && (
         resource == null
-        || (resource.data.visibility == 'public' && resource.data.hidden == false)
         || resource.data.ownerUid == me()
         || isAdmin()
         || (resource.data.hidden == false && exists(/databases/$(database)/documents/shareTo/$(myEmail())/items/$(id))));

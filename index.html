@@ -1378,6 +1378,7 @@ button.sp-slot{cursor:pointer}
 .nk-txt{display:grid;gap:2px}
 .nk-txt b{font-size:calc(19px * var(--scale))}
 .nk-txt small{color:var(--muted);font-size:calc(15px * var(--scale))}
+.empty-acts{justify-content:center;margin-top:14px}
 .help-list{margin:0;padding-left:1.3em;display:grid;gap:8px;color:var(--ink);line-height:1.6}
 </style>
 
@@ -2119,6 +2120,30 @@ function load(){
   // 第十三個遊戲「拼字母／拼注音」上線時，補上拼字範例題庫（只補一次）
   if(!store.spellSample){ store.spellSample = 1; spellSamples().forEach(e => { if(!store.sets.some(x => x.sample && x.name === e.name)) store.sets.push(e); }); }
   if(!store.tfSample){ store.tfSample = 1; if(!store.sets.some(x => x.sample && x.name === '交通安全對不對')) store.sets.push(tfSample()); }
+  // 第 41 版起，內建範例改放在「題庫廣場」：沒改過的範例從「我的題庫」移除；老師改過的範例當作自己的題庫留下來
+  dropPristineSamples();
+}
+function freshSamples(){
+  const all = [].concat(sampleSets(), engSamples(), sortSamples(), memSamples(), labelSamples(), sentSamples(), boxSamples(), sceneSamples(), listenSamples(), spotSamples(), traceSamples(), spellSamples(), [tfSample()]);
+  const seen = new Set();
+  return all.filter(x => { if(seen.has(x.name)) return false; seen.add(x.name); return true; }).map(x => {
+    x.grade = normGrade(x.grade);
+    if(x.tags !== undefined) x.tags = Array.isArray(x.tags) ? [...new Set(x.tags.map(normTag).filter(Boolean))].slice(0, TAG_MAX) : [];
+    (x.questions || []).forEach(q => { if(!q.pairText && PAIR_SHORT[q.text]) q.pairText = PAIR_SHORT[q.text]; });
+    return x;
+  });
+}
+// 比對範例有沒有被改過：去掉編號；卡片指向類別編號這類參照，改成依出現順序的代號
+function sampleKey(x){
+  const ids = new Map();
+  JSON.stringify(x, (k, v) => { if(k === 'id' && typeof v === 'string' && !ids.has(v)) ids.set(v, '#' + ids.size); return v; });
+  return JSON.stringify(x, (k, v) => (k === 'id' || k === 'sample') ? undefined : (typeof v === 'string' && ids.has(v)) ? ids.get(v) : v);
+}
+function dropPristineSamples(){
+  if(!store.sets.some(x => x.sample)) return;
+  const fresh = new Set(freshSamples().map(sampleKey));
+  store.sets = store.sets.filter(x => !x.sample || !fresh.has(sampleKey(x)));
+  store.sets.forEach(x => { if(x.sample) x.sample = false; });
 }
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(store)); storageOK = true; storageMsg=''; setStatus('已自動儲存在這台裝置。'); if(window.cloudSync) window.cloudSync.changed(); return true; }
@@ -2742,13 +2767,13 @@ function renderHome(onlySets){
     '<span class="g-ico">'+gameSvg(g[0])+'</span>'+
     '<span class="g-txt"><span class="g-name">'+g[1]+'</span><span class="g-desc">'+g[2]+'</span></span>'+
     '<span class="g-on">'+I.check+'選這個</span></button>').join('')+'</div>';
-  const setsHTML = (cards ? '<div class="set-grid">'+cards+'</div>' : '<div class="empty">'+(anyPlayable ? (st.game==='spell' ? '這個分類沒有可以玩拼字母／拼注音的題庫（需要拼字資料）。請換一個科目或年級，或請老師在題庫裡加入拼字資料。' : st.game==='trace' ? '這個分類沒有可以玩描字的題庫（需要描字資料）。請換一個科目或年級，或請老師在題庫裡加入描字資料。' : st.game==='spot' ? '這個分類沒有可以玩找不同的題庫（需要找不同資料）。請換一個科目或年級，或請老師在題庫裡加入找不同資料。' : st.game==='listen' ? '這個分類沒有可以玩聽音找圖的題庫（需要選擇題，正確答案和錯誤選項都要有圖片）。請換一個科目或年級。' : st.game==='scene' ? '這個分類沒有可以玩情境選擇的題庫（需要情境資料，或社會、生活教育、特殊需求的選擇題）。請換一個科目或年級。' : st.game==='box' ? '這個分類沒有可以玩開箱與轉盤的題庫（需要開箱卡片）。請換一個科目或年級，或請老師在題庫裡加入開箱卡片。' : st.game==='sent' ? '這個分類沒有可以玩句子排排看的題庫（需要句子資料）。請換一個科目或年級，或請老師在題庫裡加入句子資料。' : st.game==='match' ? '這個分類沒有可以玩配對連連看的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='mem' ? '這個分類沒有可以玩翻牌記憶的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='label' ? '這個分類沒有可以玩圖解標示的題庫（需要底圖和標示）。請換一個科目或年級，或請老師在題庫裡加入標示資料。' : st.game==='sort' ? '這個分類沒有可以玩分類放放看的題庫（需要設定類別和卡片）。請換一個科目或年級，或請老師在題庫裡加入分類資料。' : '這個分類還沒有題庫。請換一個科目或年級，或請老師到「老師專區」新增。') : '還沒有可以玩的題庫。請老師到「老師專區」新增題目。')+'</div>');
+  const setsHTML = (cards ? '<div class="set-grid">'+cards+'</div>' : '<div class="empty">'+(anyPlayable ? (st.game==='spell' ? '這個分類沒有可以玩拼字母／拼注音的題庫（需要拼字資料）。請換一個科目或年級，或請老師在題庫裡加入拼字資料。' : st.game==='trace' ? '這個分類沒有可以玩描字的題庫（需要描字資料）。請換一個科目或年級，或請老師在題庫裡加入描字資料。' : st.game==='spot' ? '這個分類沒有可以玩找不同的題庫（需要找不同資料）。請換一個科目或年級，或請老師在題庫裡加入找不同資料。' : st.game==='listen' ? '這個分類沒有可以玩聽音找圖的題庫（需要選擇題，正確答案和錯誤選項都要有圖片）。請換一個科目或年級。' : st.game==='scene' ? '這個分類沒有可以玩情境選擇的題庫（需要情境資料，或社會、生活教育、特殊需求的選擇題）。請換一個科目或年級。' : st.game==='box' ? '這個分類沒有可以玩開箱與轉盤的題庫（需要開箱卡片）。請換一個科目或年級，或請老師在題庫裡加入開箱卡片。' : st.game==='sent' ? '這個分類沒有可以玩句子排排看的題庫（需要句子資料）。請換一個科目或年級，或請老師在題庫裡加入句子資料。' : st.game==='match' ? '這個分類沒有可以玩配對連連看的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='mem' ? '這個分類沒有可以玩翻牌記憶的題庫（需要至少 2 題選擇題）。請換一個分類或遊戲。' : st.game==='label' ? '這個分類沒有可以玩圖解標示的題庫（需要底圖和標示）。請換一個科目或年級，或請老師在題庫裡加入標示資料。' : st.game==='sort' ? '這個分類沒有可以玩分類放放看的題庫（需要設定類別和卡片）。請換一個科目或年級，或請老師在題庫裡加入分類資料。' : '這個分類還沒有題庫。請換一個科目或年級，或請老師到「老師專區」新增。') : '還沒有可以玩的題庫。請老師到「題庫廣場」挑現成的題庫，或到「老師專區」自己新增。'+'<div class="row-actions empty-acts"><button class="btn blue" data-cloud="hub" data-tab="plaza">到題庫廣場挑題庫</button></div>')+'</div>');
   if(onlySets){ const el = document.getElementById('home-sets'); if(el) el.innerHTML = setsHTML; return; }
   app.innerHTML = '<div class="screen home">'+
     '<header class="topbar"><div class="brand">'+LOGO+'<h1>學習遊戲屋</h1></div>'+
     '<div class="top-actions">'+(fsSupported()?'<button class="btn ghost" data-act="fullscreen" aria-label="'+(fsEl()?'離開全螢幕':'全螢幕')+'">'+I.full+'<span class="fs-t">'+(fsEl()?'離開全螢幕':'全螢幕')+'</span></button>':'')+
     '<button class="btn secondary" data-act="teacher">老師專區</button></div></header>'+
-    '<p class="lead">先選遊戲，再選一個題庫。</p>'+ games + (anyPlayable ? filters : '')+
+    (anyPlayable ? filters : '')+'<p class="lead">先選遊戲，再選一個題庫。</p>'+ games+
     '<div id="home-sets">'+setsHTML+'</div>'+
     '</div>';
 }
@@ -6016,7 +6041,7 @@ function setRowsHTML(){
   const list = store.sets.filter(setMatches);
   const any = ui.find && (ui.find.text || (ui.find.subj && ui.find.subj !== '全部') || ui.find.tag);
   return (any ? '<p class="find-count" role="status">找到 '+list.length+' 個題庫</p>' : '')+
-    (list.length ? list.map(setRowHTML).join('') : store.sets.length ? '<div class="empty">沒有符合的題庫，請換一個關鍵字、科目或標籤。</div>' : '<div class="empty">還沒有題庫，按「新增題庫」開始。</div>');
+    (list.length ? list.map(setRowHTML).join('') : store.sets.length ? '<div class="empty">沒有符合的題庫，請換一個關鍵字、科目或標籤。</div>' : '<div class="empty">還沒有題庫。按「新增題庫」自己做，或到「題庫廣場」複製現成的題庫。'+'<div class="row-actions empty-acts"><button class="btn blue" data-cloud="hub" data-tab="plaza">到題庫廣場挑題庫</button></div>'+'</div>');
 }
 const NEW_KINDS = [
   ['new-set', 'pick', '一般題庫', '選擇題，可以玩圖卡選選看、對不對、配對連連看、翻牌記憶、聽音找圖'],
@@ -7414,7 +7439,7 @@ document.addEventListener('keydown', e => {
 });
 
 // 給雲端同步（cloud.js）用的介面
-window.gameHouse = { getStore: () => store, save, render, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, uid };
+window.gameHouse = { getStore: () => store, save, render, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, uid, freshSamples, sampleKey };
 load();
 render();
 if(window.cloudSync) window.cloudSync.ready();
