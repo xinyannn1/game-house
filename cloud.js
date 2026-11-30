@@ -662,7 +662,14 @@ async function loadHub(){
     if(hub.tab === tab){ hub.loading = false; hub.err = errTxt(e); paintHub(); }
   }
 }
+// 這份題庫能玩哪些遊戲（從題庫內容判斷，算一次就記住）
+function hubGames(x){
+  if(!x._games){ const g = GH(); let s = null; try{ s = JSON.parse(x.json || 'null'); }catch(e){}
+    x._games = s && g && g.gameList ? g.gameList(s).map(a => a[0]) : []; }
+  return x._games;
+}
 function hubMatch(x){
+  if(hub.game && !hubGames(x).includes(hub.game)) return false;
   if(hub.subj && x.subject !== hub.subj) return false;
   if(hub.grade && x.grade !== hub.grade) return false;
   const kw = hub.kw.trim().toLowerCase();
@@ -676,7 +683,8 @@ function previewHTML(x){
 }
 function cardHTML(x){
   const mine = user && x.ownerUid === user.uid;
-  const meta = [x.subject, x.grade, (x.qn || 0) + ' 題'].filter(Boolean).map(esc).join('・');
+  const gn = hubGames(x).length;
+  const meta = [x.subject, x.grade, x.qn ? x.qn + ' 題' : '', gn ? '可以玩 ' + gn + ' 種遊戲' : ''].filter(Boolean).map(esc).join('・');
   let acts = '';
   if(x.gone) acts = '<button class="btn small" data-cloud="inbox-del" data-id="' + esc(x.inboxId || '') + '">從清單移除</button>';
   else if(hub.tab === 'admin'){
@@ -710,18 +718,19 @@ function paintHub(){
     '<div class="cloud-hub-top"><h2>' + (hub.tab === 'plaza' ? '題庫廣場' : hub.tab === 'inbox' ? '別人分享給我' : '檢舉審核') + '</h2><button class="btn small" data-cloud="close">關閉</button></div>' +
     '<nav class="tabs" role="tablist">' + tabs.map(t => '<button class="tab" role="tab" data-cloud="hub-tab" data-tab="' + t[0] + '" aria-selected="' + (hub.tab === t[0]) + '">' + t[1] + '</button>').join('') + '</nav>' +
     (hub.tab !== 'admin' ? '<div class="cloud-find"><input type="search" id="cloud-kw" data-cloudf="kw" value="' + esc(hub.kw) + '" placeholder="搜尋題庫名稱、標籤或作者" aria-label="搜尋">' +
+      '<select id="game" data-cloudf="game" aria-label="遊戲"><option value="">全部遊戲</option>' + (g.GAMES || []).map(a => '<option value="' + esc(a[0]) + '"' + (hub.game === a[0] ? ' selected' : '') + '>' + esc(a[1]) + '</option>').join('') + '</select>' +
       sel('subj', hub.subj, g.SUBJECTS.map(x => x[0]), '全部科目') + sel('grade', hub.grade, g.GRADES, '全部年級') + '</div>' : '') +
     '<p class="cloud-msg' + (hub.flash && hub.flash.warn ? ' warn' : '') + '" role="status">' + esc(hub.flash ? hub.flash.txt : '') + '</p>' +
     (hub.tab === 'admin' && isOwner ? '<div class="cloud-admin-tools"><p class="cloud-note">內建範例題庫放在題庫廣場，作者顯示「步步學」。網站新增範例後，按這裡更新。</p><button class="btn small secondary" data-cloud="adm-samples">發布／更新內建範例到題庫廣場</button></div>' : '') +
     (hub.loading ? '<p class="cloud-note">讀取中…</p>' : hub.err ? '<p class="cloud-note warn">' + esc(hub.err) + '</p>' :
       list.length ? '<div class="cloud-list">' + list.map(cardHTML).join('') + '</div>' :
-      '<p class="cloud-note">' + (hub.items.length ? '沒有符合的題庫，請換一個關鍵字、科目或年級。' : empty) + '</p>');
+      '<p class="cloud-note">' + (hub.items.length ? '沒有符合的題庫，請換一個關鍵字、遊戲、科目或年級。' : empty) + '</p>');
 }
 ['input', 'change', 'compositionend'].forEach(ev => document.addEventListener(ev, e => {
   if(ev === 'change' && e.target && e.target.tagName !== 'SELECT') return;
   if(e.isComposing) return; // 注音輸入選字中先不重畫
   const k = e.target && e.target.dataset && e.target.dataset.cloudf; if(!k || !modal) return;
-  if(k === 'kw') hub.kw = e.target.value; else if(k === 'subj') hub.subj = e.target.value; else if(k === 'grade') hub.grade = e.target.value;
+  if(k === 'kw') hub.kw = e.target.value; else if(k === 'game') hub.game = e.target.value; else if(k === 'subj') hub.subj = e.target.value; else if(k === 'grade') hub.grade = e.target.value;
   const pos = k === 'kw' ? e.target.selectionStart : null;
   paintHub();
   const f = modal.querySelector('[data-cloudf="' + k + '"]'); if(f){ f.focus(); if(pos != null) try{ f.setSelectionRange(pos, pos); }catch(e){} }

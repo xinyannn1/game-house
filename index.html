@@ -1489,7 +1489,8 @@ button.sp-slot{cursor:pointer}
 .cloud-msg.warn,.cloud-note.warn,.cloud-meta.warn{color:var(--danger)}
 .cloud-hub{display:grid;gap:14px}
 .cloud-hub-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.cloud-find{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.cloud-find{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}
+@media (max-width:900px){.cloud-find{grid-template-columns:1fr 1fr}.cloud-find input[type=search]{grid-column:1/-1}}
 @media (max-width:640px){.cloud-find{grid-template-columns:1fr}}
 .cloud-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
 .cloud-card{display:grid;gap:6px;align-content:start;padding:16px;border:2px solid var(--line);border-radius:18px;background:var(--surface-2)}
@@ -8233,7 +8234,7 @@ document.addEventListener('keydown', e => {
 });
 
 // 給雲端同步（cloud.js）用的介面
-window.gameHouse = { getStore: () => store, save, render, kioskId: () => ui.kiosk && ui.kiosk.id, kioskLoaded, gameList: s => kioskGames(s).map(g => [g, gameName(g)]), randomOK: s => randomGames(s).length > 0, gameSvg, DICE_ICON, toTrash, clearDevice, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, uid, freshSamples, sampleKey };
+window.gameHouse = { getStore: () => store, save, render, kioskId: () => ui.kiosk && ui.kiosk.id, kioskLoaded, gameList: s => kioskGames(s).map(g => [g, gameName(g)]), randomOK: s => randomGames(s).length > 0, gameSvg, DICE_ICON, toTrash, clearDevice, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, GAMES: GAMES.map(g => [g[0], g[1]]), uid, freshSamples, sampleKey };
 load();
 kioskInit();
 render();
