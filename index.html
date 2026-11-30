@@ -1458,6 +1458,12 @@ button.sp-slot{cursor:pointer}
 .cloud-check{display:flex;gap:12px;align-items:flex-start;font-weight:400 !important}
 .cloud-emails{display:grid;gap:6px}
 .cloud-note{color:var(--muted)}
+.cloud-grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.cloud-grp-l{color:var(--muted);font-size:calc(15px * var(--scale))}
+.cloud-grp-panel{flex-basis:100%;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--surface)}
+.cloud-grp-row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.cloud-grp-row input{flex:1;min-width:160px}
+.cloud-grp-panel .cloud-admins small{display:block;word-break:break-all}
 .cloud-msg{min-height:1.2em;font-weight:700;color:var(--correct-deep)}
 .cloud-msg.warn,.cloud-note.warn,.cloud-meta.warn{color:var(--danger)}
 .cloud-hub{display:grid;gap:14px}
@@ -6438,7 +6444,7 @@ function restoreTrash(id){
 async function clearDevice(){
   const keep = {};
   Object.keys(store).forEach(k => { if(k !== 'sets' && k !== 'records' && k !== 'trash' && k !== 'settings' && k !== 'students') keep[k] = store[k]; });
-  delete keep.students; delete keep.recDrop; delete keep.recClearedAt;
+  delete keep.students; delete keep.recDrop; delete keep.recClearedAt; delete keep.groups;
   store = Object.assign(keep, {sets: [], records: [], trash: [], students: [], settings: Object.assign({}, store.settings, {students: ''})});
   ui.lastDel = null; ui.editId = null;
   try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){}
