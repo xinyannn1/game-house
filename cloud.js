@@ -71,7 +71,7 @@ async function syncNow(full){
       for(const id in cloud){
         const c = cloud[id], l = local[id], m = meta.sets[id];
         if(c.deleted){
-          if(l && (!m || hash(JSON.stringify(l)) === m.h)){ store.sets = store.sets.filter(s => s.id !== id); changed = true; }
+          if(l && (!m || hash(JSON.stringify(l)) === m.h)){ if(g.toTrash) g.toTrash(l); store.sets = store.sets.filter(s => s.id !== id); changed = true; }
           delete meta.sets[id]; continue;
         }
         let cs; try{ cs = JSON.parse(c.json); }catch(e){ continue; }
@@ -97,7 +97,7 @@ async function syncNow(full){
         // 其他情形：這台比較新，下面會上傳
       }
       // 這台以前同步過、但雲端已經沒有的題庫：別台刪掉了
-      for(const id in meta.sets){ if(!cloud[id]){ const l = local[id]; if(l && hash(JSON.stringify(l)) === meta.sets[id].h){ store.sets = store.sets.filter(s => s.id !== id); changed = true; } delete meta.sets[id]; } }
+      for(const id in meta.sets){ if(!cloud[id]){ const l = local[id]; if(l && hash(JSON.stringify(l)) === meta.sets[id].h){ if(g.toTrash) g.toTrash(l); store.sets = store.sets.filter(s => s.id !== id); changed = true; } delete meta.sets[id]; } }
       // 作答紀錄
       try{
         const rd = await fs.getDoc(fs.doc(db, 'teachers', uid, 'meta', 'records'));
@@ -149,6 +149,26 @@ async function syncNow(full){
   }
 }
 
+// 登出：共用電腦（電腦教室、白板）可以順便清除這台裝置的題庫、紀錄與學生名單
+function openSignOut(){
+  const g = GH(), sets = g.getStore().sets, n = sets.length, big = sets.filter(x => bytes(JSON.stringify(x)) > MAX_BYTES).map(x => x.name || '未命名');
+  openCloudModal('<h2>登出</h2>' +
+    '<p>這是共用的電腦或電子白板嗎？可以順便清除這台裝置上的題庫（' + n + ' 份）、作答紀錄、最近刪除、轉盤學生名單與老師錄音。雲端上的題庫不會被刪除，下次登入就會回來。</p>' +
+    (big.length ? '<p class="cloud-note">' + esc('「' + big.join('、') + '」圖片太多，只存在這台裝置；清除後就沒有了。') + '</p>' : '') +
+    '<p class="cloud-msg" role="status">' + (state !== 'ok' ? esc('目前還沒和雲端同步完成，清除後沒備份到的題庫會不見。建議先按「保留」登出，或等同步完成再清除。') : '') + '</p>' +
+    '<div class="row-actions"><button class="btn" data-cloud="close">取消</button><button class="btn secondary" data-cloud="out-keep">登出，保留這台的題庫</button><button class="btn danger" data-cloud="out-clear">登出並清除這台的資料</button></div>');
+}
+async function signOutNow(clear){
+  const g = GH();
+  if(clear){
+    if(busy){ say('正在同步，請稍等幾秒再按一次。', true); return; }
+    try{ localStorage.removeItem(metaKey()); }catch(e){}
+    if(g.clearDevice) await g.clearDevice();
+  }
+  closeCloudModal();
+  try{ await fa.signOut(auth); }catch(e){}
+  if(clear && g.setStatus) g.setStatus('已登出，並清除這台裝置上的題庫與紀錄。');
+}
 function changed(){ if(!user) return; clearTimeout(timer); timer = setTimeout(() => syncNow(false), 2000); }
 
 async function signIn(){
@@ -165,14 +185,16 @@ document.addEventListener('click', e => {
   e.preventDefault();
   const a = b.dataset.cloud;
   if(a === 'in') signIn();
-  else if(a === 'out'){ fa.signOut(auth); }
+  else if(a === 'out') openSignOut();
+  else if(a === 'out-keep') signOutNow(false);
+  else if(a === 'out-clear') signOutNow(true);
   else if(a === 'sync') syncNow(true);
   else onShareClick(a, b);
 });
 window.addEventListener('online', () => { if(user) syncNow(true); });
 document.addEventListener('visibilitychange', () => { if(user && document.visibilityState === 'visible' && Date.now() - lastOk > 60000) syncNow(true); });
 
-window.cloudSync = { changed, paint, statusText, ready(){}, syncNow };
+window.cloudSync = { changed, paint, statusText, ready(){}, syncNow, signedIn: () => !!user };
 
 async function start(){
   if(!configured){ paint(); return; }
