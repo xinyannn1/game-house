@@ -4,8 +4,14 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
     function myEmail() { return request.auth.token.email.lower(); }
-    // 管理者（負責審核檢舉）：發布到 Firebase 時，把下面的信箱換成管理者的 Gmail
-    function isAdmin() { return signedIn() && request.auth.token.email_verified == true && myEmail() == 'admin@example.com'; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    // 主管理員（不能被移除）：發布到 Firebase 時，把下面的信箱換成主管理員的 Gmail
+    function isOwner() { return verified() && myEmail() == 'admin@example.com'; }
+    // 管理員：主管理員，加上網站「管理員名單」裡的人（存在 config/admins）
+    function isAdmin() {
+      return isOwner() || (verified() && exists(/databases/$(database)/documents/config/admins)
+        && myEmail() in get(/databases/$(database)/documents/config/admins).data.emails);
+    }
 
     // 每位老師自己的題庫與作答紀錄：只有本人能讀寫
     match /teachers/{uid}/{document=**} {
@@ -52,6 +58,17 @@ service cloud.firestore {
     match /reports/{rid} {
       allow create: if signedIn() && request.resource.data.reporterUid == me();
       allow read, delete: if isAdmin();
+    }
+
+    // 管理員名單：管理員可以看，只有主管理員可以修改
+    match /config/admins {
+      allow read: if isAdmin();
+      allow write: if isOwner() && request.resource.data.keys().hasOnly(['emails', 'updatedAt'])
+        && request.resource.data.emails is list && request.resource.data.emails.size() <= 50;
+    }
+    // 用來確認自己是不是主管理員（只有主管理員讀得到）
+    match /config/owner {
+      allow read: if isOwner();
     }
 
     // 其他一律不開放

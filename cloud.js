@@ -10,7 +10,7 @@ const configured = !!(firebaseConfig && firebaseConfig.apiKey && !/請貼上/.te
 let auth = null, db = null, fa = null, fs = null;
 let user = null, state = configured ? 'loading' : 'off'; // off｜loading｜out｜syncing｜ok｜error
 let msg = '', lastOk = 0, timer = null, busy = false, again = false;
-let isAdmin = false, adminCount = 0;
+let isAdmin = false, isOwner = false, adminCount = 0;
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAX_BYTES = 950000; // Firestore 一份資料最多約 1MB
@@ -41,7 +41,7 @@ function paint(){
     '<span><b>' + esc(user.displayName || '老師') + '</b>　' + esc(user.email || '') + '</span>' +
     '<button class="btn small blue" data-cloud="hub" data-tab="plaza">題庫廣場</button>' +
     '<button class="btn small secondary" data-cloud="hub" data-tab="inbox">別人分享給我</button>' +
-    (isAdmin ? '<button class="btn small secondary" data-cloud="hub" data-tab="admin">檢舉審核' + (adminCount ? '（' + adminCount + '）' : '') + '</button>' : '') +
+    (isAdmin ? '<button class="btn small secondary" data-cloud="hub" data-tab="admin">檢舉審核' + (adminCount ? '（' + adminCount + '）' : '') + '</button><button class="btn small secondary" data-cloud="hub" data-tab="admins">管理員名單</button>' : '') +
     '<button class="btn small secondary" data-cloud="sync">立即同步</button><button class="btn small" data-cloud="out">登出</button>';
   el.innerHTML = '<div class="cloud-bar">' + h + '</div>';
   addShareButtons();
@@ -185,7 +185,7 @@ async function start(){
     // 本機測試用（正式網站不會用到）
     if(firebaseConfig.emulator){ f.connectFirestoreEmulator(db, '127.0.0.1', 8089); a.connectAuthEmulator(auth, 'http://127.0.0.1:9099', {disableWarnings: true}); window.__cloudTest = {fa: a, auth}; }
     a.onAuthStateChanged(auth, u => {
-      user = u; state = u ? 'ok' : 'out'; msg = ''; isAdmin = false; adminCount = 0;
+      user = u; state = u ? 'ok' : 'out'; msg = ''; isAdmin = false; isOwner = false; adminCount = 0;
       paint(); setStatus();
       if(u){ syncNow(true); checkAdmin(); } else closeCloudModal();
     });
@@ -241,6 +241,8 @@ async function checkAdmin(){
     const snap = await fs.getDocs(q);
     isAdmin = true; adminCount = 0; snap.forEach(d => { if(!d.data().blocked) adminCount++; });
   }catch(e){ isAdmin = false; }
+  isOwner = false;
+  if(isAdmin) try{ await fs.getDoc(fs.doc(db, 'config', 'owner')); isOwner = true; }catch(e){}
   paint();
 }
 
@@ -340,6 +342,7 @@ let hub = {tab: 'plaza', items: [], kw: '', subj: '', grade: '', open: {}};
 function openHub(tab){
   if(!db){ const g = GH(); if(g) g.setStatus(configured ? '正在連線雲端，請稍等幾秒再按一次。' : '題庫廣場還沒設定。', true); return; }
   if(!user && tab !== 'plaza') tab = 'plaza';
+  if((tab === 'admin' || tab === 'admins') && !isAdmin) tab = 'plaza';
   hub.tab = tab; hub.items = []; hub.open = {}; hub.loading = true; hub.err = ''; hub.flash = null;
   openCloudModal('<div class="cloud-hub"></div>', true);
   paintHub(); loadHub();
@@ -358,6 +361,9 @@ async function loadHub(){
         try{ const d = await fs.getDoc(fs.doc(db, 'shared', it.shareId)); items.push(d.exists() ? Object.assign({id: d.id, inboxId: it.inboxId}, d.data()) : Object.assign({id: it.shareId, gone: true}, it)); }
         catch(e){ items.push(Object.assign({id: it.shareId, gone: true}, it)); }
       }
+    }else if(tab === 'admins'){
+      const d = await fs.getDoc(fs.doc(db, 'config', 'admins'));
+      hub.admins = d.exists() && Array.isArray(d.data().emails) ? d.data().emails : [];
     }else{
       const snap = await fs.getDocs(fs.query(fs.collection(db, 'shared'), fs.where('hidden', '==', true), fs.limit(200)));
       snap.forEach(d => items.push(Object.assign({id: d.id, why: []}, d.data())));
@@ -410,7 +416,8 @@ function cardHTML(x){
 }
 function paintHub(){
   const el = modal && modal.querySelector('.cloud-hub'); if(!el) return;
-  const g = GH(), tabs = [['plaza', '題庫廣場']].concat(user ? [['inbox', '別人分享給我']] : [], isAdmin ? [['admin', '檢舉審核']] : []);
+  const g = GH(), tabs = [['plaza', '題庫廣場']].concat(user ? [['inbox', '別人分享給我']] : [], isAdmin ? [['admin', '檢舉審核'], ['admins', '管理員名單']] : []);
+  if(hub.tab === 'admins') return paintAdmins(el, tabs);
   const list = hub.tab === 'admin' ? hub.items : hub.items.filter(hubMatch);
   const sel = (id, v, opts, all) => '<select id="' + id + '" data-cloudf="' + id + '"><option value="">' + all + '</option>' + opts.map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
   const empty = hub.tab === 'plaza' ? '題庫廣場還沒有題庫。在「我的題庫」按「分享」，選「公開到題庫廣場」，就會出現在這裡。' :
@@ -421,7 +428,7 @@ function paintHub(){
     (hub.tab !== 'admin' ? '<div class="cloud-find"><input type="search" id="cloud-kw" data-cloudf="kw" value="' + esc(hub.kw) + '" placeholder="搜尋題庫名稱、標籤或作者" aria-label="搜尋">' +
       sel('subj', hub.subj, g.SUBJECTS.map(x => x[0]), '全部科目') + sel('grade', hub.grade, g.GRADES, '全部年級') + '</div>' : '') +
     '<p class="cloud-msg' + (hub.flash && hub.flash.warn ? ' warn' : '') + '" role="status">' + esc(hub.flash ? hub.flash.txt : '') + '</p>' +
-    (hub.tab === 'admin' ? '<div class="cloud-admin-tools"><p class="cloud-note">內建範例題庫放在題庫廣場，作者顯示「學習遊戲屋」。網站新增範例後，按這裡更新。</p><button class="btn small secondary" data-cloud="adm-samples">發布／更新內建範例到題庫廣場</button></div>' : '') +
+    (hub.tab === 'admin' && isOwner ? '<div class="cloud-admin-tools"><p class="cloud-note">內建範例題庫放在題庫廣場，作者顯示「學習遊戲屋」。網站新增範例後，按這裡更新。</p><button class="btn small secondary" data-cloud="adm-samples">發布／更新內建範例到題庫廣場</button></div>' : '') +
     (hub.loading ? '<p class="cloud-note">讀取中…</p>' : hub.err ? '<p class="cloud-note warn">' + esc(hub.err) + '</p>' :
       list.length ? '<div class="cloud-list">' + list.map(cardHTML).join('') + '</div>' :
       '<p class="cloud-note">' + (hub.items.length ? '沒有符合的題庫，請換一個關鍵字、科目或年級。' : empty) + '</p>');
@@ -482,7 +489,7 @@ async function adminAct(id, ok){
 
 // 管理者：把內建範例發布成公開題庫（編號固定，重按只會更新，不會重複）
 async function publishSamples(){
-  const g = GH(); if(!isAdmin || !g) return;
+  const g = GH(); if(!isOwner || !g) return;
   const list = g.freshSamples(), now = Date.now();
   let n = 0;
   say('發布中…（共 ' + list.length + ' 份）');
@@ -501,6 +508,38 @@ async function publishSamples(){
     say('已發布 ' + n + ' 份內建範例到題庫廣場。');
   }catch(e){ console.warn(e); say(errTxt(e) + '（已完成 ' + n + ' 份）', true); }
 }
+/* 管理員名單：主管理員可以新增、移除；其他管理員只能看 */
+function paintAdmins(el, tabs){
+  const list = hub.admins || [];
+  el.innerHTML =
+    '<div class="cloud-hub-top"><h2>管理員名單</h2><button class="btn small" data-cloud="close">關閉</button></div>' +
+    '<nav class="tabs" role="tablist">' + tabs.map(t => '<button class="tab" role="tab" data-cloud="hub-tab" data-tab="' + t[0] + '" aria-selected="' + (hub.tab === t[0]) + '">' + t[1] + '</button>').join('') + '</nav>' +
+    '<p class="cloud-note">管理員可以審核檢舉：恢復公開或下架任何公開題庫。請只加入信任的老師。' + (isOwner ? '' : '只有主管理員可以新增或移除管理員。') + '</p>' +
+    '<p class="cloud-msg' + (hub.flash && hub.flash.warn ? ' warn' : '') + '" role="status">' + esc(hub.flash ? hub.flash.txt : '') + '</p>' +
+    (hub.loading ? '<p class="cloud-note">讀取中…</p>' : hub.err ? '<p class="cloud-note warn">' + esc(hub.err) + '</p>' :
+    '<ul class="cloud-admins">' +
+      '<li><span><b>主管理員</b>' + (isOwner ? '　' + esc(myEmail()) : '') + '</span><span class="cloud-tag">固定，不能移除</span></li>' +
+      list.map(e => '<li><span>' + esc(e) + (e === myEmail() ? '（您）' : '') + '</span>' + (isOwner ? '<button class="btn small danger" data-cloud="adm-del" data-email="' + esc(e) + '" aria-label="移除管理員 ' + esc(e) + '">移除</button>' : '') + '</li>').join('') +
+    '</ul>' + (list.length ? '' : '<p class="cloud-note">目前只有主管理員。</p>') +
+    (isOwner ? '<div class="cloud-find cloud-add"><input type="email" id="cloud-admin-in" placeholder="輸入要加入的老師 Gmail" aria-label="新增管理員的 Gmail" autocomplete="off"><button class="btn small blue" data-cloud="adm-add">＋ 新增管理員</button></div>' : ''));
+}
+async function saveAdmins(list, okTxt){
+  try{
+    await fs.setDoc(fs.doc(db, 'config', 'admins'), {emails: list, updatedAt: Date.now()});
+    hub.admins = list; say(okTxt); paintHub();
+  }catch(e){ say(errTxt(e), true); }
+}
+function addAdmin(){
+  const f = modal && modal.querySelector('#cloud-admin-in'); if(!f) return;
+  const e = String(f.value || '').trim().toLowerCase();
+  if(!emailOK(e)){ say('請輸入正確的 Gmail。', true); f.focus(); return; }
+  if(e === myEmail()){ say('您已經是主管理員了。', true); return; }
+  const list = hub.admins || [];
+  if(list.includes(e)){ say('這位老師已經是管理員了。', true); return; }
+  if(list.length >= 50){ say('管理員最多 50 位。', true); return; }
+  saveAdmins(list.concat(e), '已新增管理員：' + e + '。對方重新整理網頁後，就會看到「檢舉審核」。');
+}
+document.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.isComposing && e.target && e.target.id === 'cloud-admin-in'){ e.preventDefault(); addAdmin(); } });
 function onShareClick(a, b){
   const id = b.dataset.id;
   if(a === 'share') openShare(id);
@@ -515,6 +554,8 @@ function onShareClick(a, b){
   else if(a === 'report-send') sendReport(id, b.dataset.tab);
   else if(a === 'inbox-del'){ if(!id) return; fs.deleteDoc(fs.doc(db, 'shareTo', myEmail(), 'items', id)).then(() => { hub.items = hub.items.filter(x => x.inboxId !== id); paintHub(); }).catch(e => say(errTxt(e), true)); }
   else if(a === 'adm-samples') publishSamples();
+  else if(a === 'adm-add') addAdmin();
+  else if(a === 'adm-del'){ const e = b.dataset.email; if(b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.textContent = '確定移除？'; return; } saveAdmins((hub.admins || []).filter(x => x !== e), '已移除管理員：' + e + '。'); }
   else if(a === 'adm-ok') adminAct(id, true);
   else if(a === 'adm-block') adminAct(id, false);
 }

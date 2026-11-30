@@ -1363,6 +1363,11 @@ button.sp-slot{cursor:pointer}
 .cloud-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .cloud-prev{margin:4px 0;padding-left:1.4em;color:var(--ink);font-size:calc(16px * var(--scale))}
 .cloud-bar .btn{flex:none}
+.cloud-admins{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cloud-admins li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:56px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;background:var(--surface-2);overflow-wrap:anywhere}
+.cloud-add{grid-template-columns:1fr auto}
+.cloud-modal input[type=email]{width:100%;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:calc(18px * var(--scale))}
+@media (max-width:640px){.cloud-add{grid-template-columns:1fr}}
 /* 精簡篩選列：搜尋框＋下拉選單 */
 .filters.compact{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px}
 .filters.compact .find-box{flex:3 1 260px}
