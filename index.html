@@ -1334,6 +1334,35 @@ button.sp-slot{cursor:pointer}
 .cloud-bar span{flex:1 1 220px;min-width:0;overflow-wrap:anywhere;color:var(--muted)}
 .cloud-bar b{color:var(--ink)}
 .cloud-bar img{width:40px;height:40px;border-radius:50%;flex:none}
+/* 題庫共享視窗 */
+.cloud-modal{width:min(100%,620px);max-height:calc(100dvh - 48px);overflow-y:auto;color:var(--ink)}
+.cloud-modal.wide{width:min(100%,960px)}
+.cloud-modal h3{margin:0;font-size:calc(21px * var(--scale));overflow-wrap:anywhere}
+.cloud-modal label,.cloud-modal legend{font-weight:700;font-size:calc(18px * var(--scale))}
+.cloud-modal textarea,.cloud-modal input[type=search],.cloud-modal select{width:100%;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:calc(18px * var(--scale))}
+.cloud-modes{display:grid;gap:10px;margin:0;padding:0;border:0}
+.cloud-modes legend{margin-bottom:8px}
+.cloud-opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:2px solid var(--line);border-radius:16px;cursor:pointer;font-weight:400 !important}
+.cloud-opt:has(input:checked){border-color:var(--primary);background:var(--primary-soft)}
+.cloud-opt input,.cloud-check input{width:26px;height:26px;flex:none;margin-top:2px;accent-color:var(--primary)}
+.cloud-opt span{display:grid;gap:2px}
+.cloud-opt small{color:var(--muted);font-size:calc(16px * var(--scale))}
+.cloud-check{display:flex;gap:12px;align-items:flex-start;font-weight:400 !important}
+.cloud-emails{display:grid;gap:6px}
+.cloud-note{color:var(--muted)}
+.cloud-msg{min-height:1.2em;font-weight:700;color:var(--correct-deep)}
+.cloud-msg.warn,.cloud-note.warn,.cloud-meta.warn{color:var(--danger)}
+.cloud-hub{display:grid;gap:14px}
+.cloud-hub-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cloud-find{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+@media (max-width:640px){.cloud-find{grid-template-columns:1fr}}
+.cloud-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.cloud-card{display:grid;gap:6px;align-content:start;padding:16px;border:2px solid var(--line);border-radius:18px;background:var(--surface-2)}
+.cloud-meta{margin:0;color:var(--muted);font-size:calc(16px * var(--scale));overflow-wrap:anywhere}
+.cloud-tag{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;border:2px solid var(--line);background:var(--surface);color:var(--muted);font-size:calc(14px * var(--scale));vertical-align:2px}
+.cloud-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.cloud-prev{margin:4px 0;padding-left:1.4em;color:var(--ink);font-size:calc(16px * var(--scale))}
+.cloud-bar .btn{flex:none}
 </style>
 
 <div id="app"></div>
@@ -7307,7 +7336,7 @@ document.addEventListener('keydown', e => {
 });
 
 // 給雲端同步（cloud.js）用的介面
-window.gameHouse = { getStore: () => store, save, render, setStatus, screen: () => ui.screen };
+window.gameHouse = { getStore: () => store, save, render, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, uid };
 load();
 render();
 if(window.cloudSync) window.cloudSync.ready();

@@ -1,10 +1,58 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 每位老師只能讀寫自己的資料夾 teachers/{自己的編號}/…
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    // 管理者（負責審核檢舉）：發布到 Firebase 時，把下面的信箱換成管理者的 Gmail
+    function isAdmin() { return signedIn() && request.auth.token.email_verified == true && myEmail() == 'admin@example.com'; }
+
+    // 每位老師自己的題庫與作答紀錄：只有本人能讀寫
     match /teachers/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if signedIn() && me() == uid;
     }
+
+    // 分享出去的題庫（編號＝老師編號_題庫編號）
+    match /shared/{id} {
+      allow read: if signedIn() && (
+        resource == null
+        || (resource.data.visibility == 'public' && resource.data.hidden == false)
+        || resource.data.ownerUid == me()
+        || isAdmin()
+        || (resource.data.hidden == false && exists(/databases/$(database)/documents/shareTo/$(myEmail())/items/$(id))));
+      allow create: if signedIn() && request.resource.data.ownerUid == me()
+        && id == me() + '_' + request.resource.data.setId
+        && request.resource.data.hidden == false && request.resource.data.reports == 0
+        && request.resource.data.copies == 0 && !('blocked' in request.resource.data);
+      allow update: if signedIn() && (
+        // 作者更新內容，但不能自己解除下架
+        (resource.data.ownerUid == me() && request.resource.data.ownerUid == me()
+          && request.resource.data.setId == resource.data.setId
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['hidden', 'reports', 'blocked', 'copies']))
+        // 任何老師複製時，複製次數加一
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['copies'])
+          && request.resource.data.copies == resource.data.copies + 1)
+        // 任何老師檢舉時，檢舉數加一並先隱藏
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reports', 'hidden'])
+          && request.resource.data.reports == resource.data.reports + 1 && request.resource.data.hidden == true)
+        // 管理者審核
+        || isAdmin());
+      allow delete: if signedIn() && (resource.data.ownerUid == me() || isAdmin());
+    }
+
+    // 分享給指定老師的通知（依對方的 Gmail 分資料夾）
+    match /shareTo/{email}/items/{sid} {
+      allow read, delete: if signedIn() && (myEmail() == email || resource.data.ownerUid == me());
+      allow create: if signedIn() && request.resource.data.ownerUid == me() && sid == me() + '_' + request.resource.data.setId;
+      allow update: if signedIn() && resource.data.ownerUid == me() && request.resource.data.ownerUid == me() && sid == me() + '_' + request.resource.data.setId;
+    }
+
+    // 檢舉紀錄：老師可以送出，只有管理者能看和刪除
+    match /reports/{rid} {
+      allow create: if signedIn() && request.resource.data.reporterUid == me();
+      allow read, delete: if isAdmin();
+    }
+
     // 其他一律不開放
     match /{document=**} {
       allow read, write: if false;
