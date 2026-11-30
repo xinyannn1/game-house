@@ -138,6 +138,16 @@ async function syncNow(full){
             if(!l){ store.groups.push(x); changed = true; } else if((x.at || 0) > (l.at || 0)){ Object.assign(l, x); changed = true; } });
         }
       }catch(e){}
+      // 班級（學生的班級、組別寫在學生名單裡）
+      try{
+        const cd = await fs.getDoc(fs.doc(db, 'teachers', uid, 'meta', 'classes'));
+        if(cd.exists()){
+          let list = []; try{ list = JSON.parse(cd.data().json || '[]'); }catch(e){}
+          store.classes = store.classes || [];
+          list.forEach(x => { if(!x || !x.id) return; const l = store.classes.find(y => y.id === x.id);
+            if(!l){ store.classes.push(x); changed = true; } else if((x.at || 0) > (l.at || 0)){ Object.assign(l, x); changed = true; } });
+        }
+      }catch(e){}
       meta.loaded = 1;
       await fs.setDoc(fs.doc(db, 'teachers', uid), {name: user.displayName || '', email: user.email || '', lastSeen: now}, {merge: true});
     }
@@ -156,9 +166,10 @@ async function syncNow(full){
     // 3. 這台刪掉的題庫，雲端也標記刪除（別台下次同步時跟著刪）
     for(const id in meta.sets){ if(!ids.has(id)){ await fs.setDoc(fs.doc(col, id), {deleted: true, json: '', updatedAt: now}); await unpublish(id, meta); delete meta.sets[id]; } }
     if(await syncCollab(full, store, meta, now)) changed = true;
+    if(await syncClasses(full, store, meta, now)) changed = true;
     // 4. 作答紀錄（每個月一份）、清除與刪除學生的記號、學生名單
     const byM = {};
-    store.records.forEach(x => { const d = new Date(x.t), m = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); (byM[m] = byM[m] || []).push(x); });
+    store.records.forEach(x => { if(x.by) return; const d = new Date(x.t), m = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); (byM[m] = byM[m] || []).push(x); });
     meta.recM = meta.recM || {};
     for(const m in byM){ const j = JSON.stringify(byM[m]), h = hash(j); if(meta.recM[m] !== h){ if(bytes(j) < MAX_BYTES) await fs.setDoc(fs.doc(db, 'teachers', uid, 'records', m), {json: j, updatedAt: now}); meta.recM[m] = h; } }
     for(const m in meta.recM){ if(!byM[m]){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'records', m), {json: '[]', updatedAt: now}); delete meta.recM[m]; } }
@@ -169,6 +180,8 @@ async function syncNow(full){
     if(meta.stuH !== hash(sj) && bytes(sj) < MAX_BYTES){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'students'), {json: sj, updatedAt: now}); meta.stuH = hash(sj); }
     const gj = JSON.stringify(store.groups || []);
     if(meta.grpH !== hash(gj) && bytes(gj) < MAX_BYTES){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'groups'), {json: gj, updatedAt: now}); meta.grpH = hash(gj); }
+    const cj = JSON.stringify(store.classes || []);
+    if(meta.clsH !== hash(cj) && bytes(cj) < MAX_BYTES){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'classes'), {json: cj, updatedAt: now}); meta.clsH = hash(cj); }
     putMeta(meta);
     state = 'ok'; lastOk = Date.now();
     if(skipped.length) msg = '「' + skipped.join('、') + '」圖片太大，只存在這台裝置。';
@@ -354,6 +367,130 @@ const say = (txt, warn) => { hub.flash = {txt, warn}; const el = modal && modal.
 const errTxt = e => (e && e.code === 'permission-denied') ? '雲端拒絕存取，請管理者確認 Firebase 的安全規則是最新版。' : (!navigator.onLine ? '目前沒有網路，請連上網路再試。' : '沒有成功，請稍後再試。');
 
 /* 分享設定 */
+/* 共享班級：classes/{老師編號_班級編號}，學生名單在 students（JSON），每位老師的作答紀錄在 records/{老師編號_年-月} */
+const CLASS_MAX = 20;
+const monthOf = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const rosterOf = (store, lid) => (store.students || []).filter(x => x.cls === lid).map(x => { const y = Object.assign({}, x); delete y.cls; return y; }).sort((a, b) => a.id < b.id ? -1 : 1);
+async function dropClassDoc(cid){
+  try{ const rs = await fs.getDocs(fs.collection(db, 'classes', cid, 'records')); for(const d of rs.docs) await fs.deleteDoc(d.ref); }catch(e){}
+  try{ await fs.deleteDoc(fs.doc(db, 'classes', cid)); }catch(e){}
+}
+async function syncClasses(full, store, meta, now){
+  let changed = false;
+  meta.cls = meta.cls || {}; meta.clsR = meta.clsR || {};
+  store.classes = store.classes || []; store.students = store.students || [];
+  const uid = user.uid, me = myEmail();
+  const lidOf = (cid, own) => own ? cid.slice(uid.length + 1) : 'x-' + cid;
+  // 1. 讀雲端：自己建立的、別人邀請自己的
+  if(full){
+    const docs = {};
+    try{
+      const [a, b] = await Promise.all([
+        fs.getDocs(fs.query(fs.collection(db, 'classes'), fs.where('ownerUid', '==', uid))),
+        fs.getDocs(fs.query(fs.collection(db, 'classes'), fs.where('members', 'array-contains', me)))]);
+      a.forEach(d => { docs[d.id] = d.data(); }); b.forEach(d => { docs[d.id] = d.data(); });
+    }catch(e){ return false; }
+    // 被移出或班級已刪除：拿掉這台的共享班級、它的學生與別的老師的紀錄
+    for(const c of store.classes.filter(x => x.ext && !x.del)){
+      if(docs[c.ext.cid]) continue;
+      const gone = new Set(store.students.filter(x => x.cls === c.id).map(x => x.id));
+      store.students = store.students.filter(x => x.cls !== c.id);
+      store.records = store.records.filter(r => !(r.by && gone.has(r.sid)));
+      c.del = true; c.name = ''; c.at = now; delete meta.cls[c.ext.cid]; changed = true;
+    }
+    for(const cid in docs){
+      const d = docs[cid], own = d.ownerUid === uid, lid = lidOf(cid, own);
+      let c = store.classes.find(x => x.id === lid);
+      if(own && c && c.del){ await dropClassDoc(cid); delete meta.cls[cid]; continue; } // 這台已經刪掉的班級
+      if(!c){ if(!own && meta.cls[cid] && meta.cls[cid].left) continue; c = {id: lid, name: d.name || '班級', at: now}; store.classes.push(c); changed = true; }
+      if(c.del) continue;
+      if(own) c.share = Object.assign({}, c.share, {emails: d.members || [], cid});
+      else { const ext = {cid, ownerName: d.ownerName || '', members: d.members || []}; if(JSON.stringify(c.ext) !== JSON.stringify(ext) || c.name !== d.name){ c.ext = ext; c.name = d.name || c.name; changed = true; } }
+      let list = []; try{ list = JSON.parse(d.students || '[]'); }catch(e){}
+      list.forEach(x => { if(!x || !x.id) return; const l = store.students.find(y => y.id === x.id);
+        if(!l){ store.students.push(Object.assign({}, x, {cls: lid})); changed = true; }
+        else if((x.at || 0) > (l.at || 0)){ Object.assign(l, x, {cls: lid}); changed = true; } });
+      // 別的老師記的作答紀錄
+      try{
+        const rs = await fs.getDocs(fs.collection(db, 'classes', cid, 'records'));
+        const key = x => x.t + '|' + x.game + '|' + (x.sid || ''), seen = new Set(store.records.map(key));
+        rs.forEach(r => { if(r.id.startsWith(uid + '_')) return; const by = r.id.slice(0, r.id.lastIndexOf('_'));
+          let rl = []; try{ rl = JSON.parse(r.data().json || '[]'); }catch(e){}
+          rl.forEach(x => { if(x && x.t && !seen.has(key(x))){ store.records.push(Object.assign({}, x, {by, byName: r.data().name || ''})); seen.add(key(x)); changed = true; } }); });
+      }catch(e){}
+    }
+    if(changed) store.records.sort((a, b) => b.t - a.t);
+  }
+  // 2. 上傳：班級資料、學生名單、自己記的紀錄
+  for(const c of store.classes){
+    if(c.del){ const cid = uid + '_' + c.id; if(!c.ext && meta.cls[cid]){ await dropClassDoc(cid); delete meta.cls[cid]; } continue; }
+    const own = !c.ext, cid = own ? uid + '_' + c.id : c.ext.cid;
+    const emails = own ? ((c.share && c.share.emails) || []) : null;
+    if(own && !emails.length){ if(meta.cls[cid] || (c.share && c.share.cid)){ await dropClassDoc(cid); delete meta.cls[cid]; delete c.share; changed = true; } continue; }
+    if(!own && meta.cls[cid] && meta.cls[cid].left) continue;
+    const sj = JSON.stringify(rosterOf(store, c.id)), h = hash(sj + '|' + (own ? c.name + emails.join(',') : ''));
+    const ref = fs.doc(db, 'classes', cid);
+    try{
+      if(!meta.cls[cid] || meta.cls[cid].h !== h){
+        if(own) await fs.setDoc(ref, {ownerUid: uid, ownerName: user.displayName || '老師', name: c.name || '班級', members: emails, students: sj, updatedAt: now, updatedBy: user.displayName || ''});
+        else await fs.updateDoc(ref, {students: sj, updatedAt: now, updatedBy: user.displayName || ''});
+        meta.cls[cid] = {h}; if(own) c.share = Object.assign({}, c.share, {cid});
+      }
+      const ids = new Set(store.students.filter(x => x.cls === c.id).map(x => x.id)), byM = {};
+      store.records.forEach(r => { if(!r.by && ids.has(r.sid)) (byM[monthOf(r.t)] = byM[monthOf(r.t)] || []).push(r); });
+      for(const m in byM){ const j = JSON.stringify(byM[m]), k = cid + '|' + m, rh = hash(j);
+        if(meta.clsR[k] !== rh && bytes(j) < MAX_BYTES){ await fs.setDoc(fs.doc(db, 'classes', cid, 'records', uid + '_' + m), {json: j, name: user.displayName || '', updatedAt: now}); meta.clsR[k] = rh; } }
+      for(const k in meta.clsR){ if(!k.startsWith(cid + '|')) continue; const m = k.slice(cid.length + 1);
+        if(!byM[m]){ await fs.setDoc(fs.doc(db, 'classes', cid, 'records', uid + '_' + m), {json: '[]', name: user.displayName || '', updatedAt: now}); delete meta.clsR[k]; } }
+    }catch(e){ console.warn('class sync', e); }
+  }
+  return changed;
+}
+// 老師專區「學生名單」的共享按鈕
+function openClassShare(lid){
+  const g = GH(), st = g.getStore(), c = (st.classes || []).find(x => x.id === lid && !x.del); if(!c) return;
+  if(!user){ g.setStatus('請先登入，才能和同班老師共享班級。', true); return; }
+  if(c.ext){
+    openCloudModal('<h2>共享班級「' + esc(c.name) + '」</h2>' +
+      '<p>這個班級是 ' + esc(c.ext.ownerName || '其他老師') + ' 建立、和您共享的。您和其他同班老師都能新增或修改學生、填組別，大家記的作答紀錄會合在一起，IEP 報表看得到全部。</p>' +
+      '<p class="cloud-note">同班老師：' + esc([c.ext.ownerName || '建立的老師'].concat(c.ext.members || []).join('、')) + '</p>' +
+      '<p class="cloud-msg" role="status"></p>' +
+      '<div class="row-actions"><button class="btn" data-cloud="close">關閉</button><button class="btn danger" data-cloud="cls-leave" data-c="' + esc(lid) + '">退出共享</button></div>');
+    return;
+  }
+  const em = (c.share && c.share.emails) || [];
+  openCloudModal('<h2>共享班級「' + esc(c.name) + '」</h2>' +
+    '<p>輸入同班老師的 Gmail，對方登入後，「學生與紀錄」就會出現這個班級。大家都能新增或修改學生、填組別；每位老師帶學生玩的作答紀錄會合在一起，IEP 報表看得到全部。</p>' +
+    '<label for="cloud-cls">同班老師的 Gmail（最多 ' + CLASS_MAX + ' 位，用空白或逗號分開）</label>' +
+    '<textarea id="cloud-cls" rows="3" placeholder="例如：teacher.chen@gmail.com">' + esc(em.join('\n')) + '</textarea>' + grpBar('cloud-cls') +
+    '<label class="cloud-check"><input type="checkbox" id="cloud-cls-ok"' + (em.length ? ' checked' : '') + '><span>我確認學生名單用的是<b>代號或暱稱</b>，而且這幾位老師都是這個班的老師。</span></label>' +
+    '<p class="cloud-note">只有您能改班級名稱和同班老師名單。要停止共享，把信箱清空再儲存。</p>' +
+    '<p class="cloud-msg" role="status"></p>' +
+    '<div class="row-actions"><button class="btn" data-cloud="close">取消</button><button class="btn primary" data-cloud="cls-save" data-c="' + esc(lid) + '">儲存</button></div>');
+}
+function saveClassShare(lid){
+  const g = GH(), st = g.getStore(), c = (st.classes || []).find(x => x.id === lid && !x.del), b = box(); if(!c || !b) return;
+  const em = normEmails(b.querySelector('#cloud-cls').value).filter(e => e !== myEmail()), bad = em.filter(e => !emailOK(e));
+  if(bad.length){ say('這些信箱格式不對：' + bad.join('、'), true); return; }
+  if(em.length > CLASS_MAX){ say('最多 ' + CLASS_MAX + ' 位老師。', true); return; }
+  if(em.length && !b.querySelector('#cloud-cls-ok').checked){ say('請先勾選確認。', true); b.querySelector('#cloud-cls-ok').focus(); return; }
+  c.share = Object.assign({}, c.share, {emails: em}); c.at = Date.now();
+  g.save(); closeCloudModal(); g.render();
+  g.setStatus(em.length ? '正在和同班老師共享…' : '正在停止共享…'); syncNow(false);
+}
+async function leaveClass(lid){
+  const g = GH(), st = g.getStore(), c = (st.classes || []).find(x => x.id === lid); if(!c || !c.ext) return;
+  const meta = getMeta(), cid = c.ext.cid;
+  try{ const ref = fs.doc(db, 'classes', cid), d = await fs.getDoc(ref);
+    if(d.exists()) await fs.updateDoc(ref, {members: (d.data().members || []).filter(e => e !== myEmail()), updatedAt: Date.now()});
+  }catch(e){ say(errTxt(e), true); return; }
+  const gone = new Set(st.students.filter(x => x.cls === lid).map(x => x.id));
+  st.students = st.students.filter(x => x.cls !== lid);
+  st.records = st.records.filter(r => !(r.by && gone.has(r.sid)));
+  c.del = true; c.name = ''; c.at = Date.now();
+  meta.cls = meta.cls || {}; meta.cls[cid] = {left: true}; putMeta(meta);
+  g.save(); closeCloudModal(); g.render(); g.setStatus('已退出共享班級。');
+}
 /* 老師群組：把常一起分享、共編的老師信箱存成一組，分享時按一下就加進去 */
 const GROUP_MAX = 30, GROUP_EMAILS = 50;
 const groups = () => ((GH() && GH().getStore().groups) || []).filter(x => !x.del);
@@ -851,6 +988,9 @@ function kidClick(a, b){
 function onShareClick(a, b){
   if(/^kid/.test(a)){ kidClick(a, b); return; }
   if(/^grp-/.test(a)){ grpClick(a, b); return; }
+  if(a === 'cls-share'){ openClassShare(b.dataset.c); return; }
+  if(a === 'cls-save'){ saveClassShare(b.dataset.c); return; }
+  if(a === 'cls-leave'){ leaveClass(b.dataset.c); return; }
   const id = b.dataset.id;
   if(a === 'share') openShare(id);
   else if(a === 'share-save') saveShare(id);

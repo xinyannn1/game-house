@@ -228,6 +228,19 @@ button{cursor:pointer}
 .stu-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px}
 .stu-list li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:2px solid var(--line);border-radius:16px;background:var(--surface)}
 .stu-list input{flex:1;min-width:0}
+.stu-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.stu-meta{display:flex;gap:6px;flex-wrap:wrap}.stu-meta select{flex:1 1 120px;min-width:0}.stu-meta .stu-grp{flex:1 1 90px;min-width:0}
+.stu-acts{display:flex;flex-direction:column;gap:6px;flex:none}
+.cls-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.cls-bar .fchip small{margin-left:6px;opacity:.7}
+.cls-new{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 260px}.cls-new input{flex:1 1 160px;min-width:0;max-width:280px}
+.cls-manage,.cls-grps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.cls-shared{font-weight:700;color:var(--primary)}
+.rec-by{display:block;color:var(--muted);font-size:calc(14px * var(--scale))}
+.cls-manage label{display:flex;gap:8px;align-items:center;white-space:nowrap}
+.stu-grp-h,.who-grp{margin:14px 0 6px;font-size:calc(18px * var(--scale))}.stu-grp-h small{margin-left:8px;color:var(--muted);font-weight:400}
+.who-cls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.who-body{max-height:60vh;overflow:auto;padding:2px}.who-body .who-grid{max-height:none;overflow:visible}
 .stu-face{font-size:30px;width:52px;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--surface-2);flex:none}
 .who-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;max-height:60vh;overflow:auto;padding:2px}
 .who-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;min-height:120px;border-radius:20px;border:3px solid var(--line);background:var(--surface)}
@@ -6444,7 +6457,7 @@ function restoreTrash(id){
 async function clearDevice(){
   const keep = {};
   Object.keys(store).forEach(k => { if(k !== 'sets' && k !== 'records' && k !== 'trash' && k !== 'settings' && k !== 'students') keep[k] = store[k]; });
-  delete keep.students; delete keep.recDrop; delete keep.recClearedAt; delete keep.groups;
+  delete keep.students; delete keep.recDrop; delete keep.recClearedAt; delete keep.groups; delete keep.classes;
   store = Object.assign(keep, {sets: [], records: [], trash: [], students: [], settings: Object.assign({}, store.settings, {students: ''})});
   ui.lastDel = null; ui.editId = null;
   try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){}
@@ -6939,11 +6952,34 @@ const stuFace = id => { const x = stuById(id); return x && !x.del ? (x.emoji || 
 const fmtDate = t => { const d = new Date(t); return d.getFullYear()+'／'+(d.getMonth()+1)+'／'+d.getDate(); };
 const fmtTime = t => { const d = new Date(t); return fmtDate(t)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
 const pct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '—';
+// 班級與組別：學生的 cls 是班級編號（空白＝未分班），grp 是班級裡的組別名稱（空白＝未分組）
+const classes = () => (store.classes || []).filter(x => !x.del);
+const clsById = id => classes().find(x => x.id === id);
+const stuCls = x => (x.cls && clsById(x.cls)) ? x.cls : '';
+const clsName = id => id === '' ? '未分班' : (clsById(id) || {}).name || '未分班';
+const clsStudents = cid => students().filter(x => cid === '*' || stuCls(x) === cid);
+const clsGroups = cid => [...new Set(clsStudents(cid).map(x => (x.grp || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-Hant', {numeric: true}));
+function addClass(name){
+  name = String(name || '').trim().slice(0, 16); if(!name) return null;
+  store.classes = store.classes || [];
+  let x = classes().find(c => c.name === name);
+  if(!x){ x = {id: 'c' + uid(), name, at: Date.now()}; store.classes.push(x); save(); }
+  return x;
+}
+// 刪除班級：學生留著，改成「未分班」
+function delClass(id){
+  const c = (store.classes || []).find(x => x.id === id); if(!c) return;
+  c.del = true; c.name = ''; c.at = Date.now();
+  (store.students || []).forEach(x => { if(x.cls === id){ x.cls = ''; x.at = Date.now(); } });
+  if(ui.stuCls === id) ui.stuCls = '*';
+  save();
+}
 function addStudent(name){
   name = String(name || '').trim().slice(0, 12); if(!name) return null;
   store.students = store.students || [];
   const used = new Set(students().map(x => x.emoji));
-  const x = {id: 'st' + uid(), name, emoji: STU_EMOJI.find(e => !used.has(e)) || STU_EMOJI[students().length % STU_EMOJI.length], at: Date.now()};
+  const cls = ui.stuCls && ui.stuCls !== '*' && clsById(ui.stuCls) ? ui.stuCls : '';
+  const x = {id: 'st' + uid(), name, emoji: STU_EMOJI.find(e => !used.has(e)) || STU_EMOJI[students().length % STU_EMOJI.length], cls, grp: '', at: Date.now()};
   store.students.push(x); save(); return x;
 }
 // 刪除學生：名單留下刪除記號（同步到別台），他的作答紀錄一起刪除
@@ -6959,10 +6995,21 @@ function delStudent(id){
 function whoModal(id, game){
   closeModal();
   ui.pendingPlay = {id, game};
-  const list = students(), last = ui.playStu;
+  const last = ui.playStu, cs = classes();
+  const lastStu = last && stuById(last);
+  let cid = ui.whoCls != null ? ui.whoCls : (store.settings.whoCls != null ? store.settings.whoCls : (lastStu ? stuCls(lastStu) : '*'));
+  if(cid !== '*' && cid !== '' && !clsById(cid)) cid = '*';
+  ui.whoCls = cid;
+  const list = clsStudents(cid), hasNone = students().some(x => !stuCls(x));
+  const tabs = cs.length ? '<div class="who-cls" role="group" aria-label="班級">'+[['*','全部']].concat(cs.map(c => [c.id, c.name])).concat(hasNone ? [['', '未分班']] : [])
+    .map(t => '<button class="fchip small" data-act="who-cls" data-c="'+esc(t[0])+'" aria-pressed="'+(cid === t[0])+'">'+esc(t[1])+'</button>').join('')+'</div>' : '';
+  const btn = x => '<button class="who-btn'+(x.id===last?' last':'')+'" data-act="who" data-sid="'+esc(x.id)+'"><span class="who-face" aria-hidden="true">'+esc(x.emoji||'🙂')+'</span><span class="who-name">'+esc(x.name)+'</span></button>';
+  const gs = clsGroups(cid);
+  const body = !list.length ? '<div class="empty">這個班級還沒有學生。</div>' : !gs.length ? '<div class="who-grid">'+list.map(btn).join('')+'</div>' :
+    gs.concat(['']).map(g => { const m = list.filter(x => (x.grp || '').trim() === g); return m.length ? '<h3 class="who-grp">'+esc(g || '未分組')+'</h3><div class="who-grid">'+m.map(btn).join('')+'</div>' : ''; }).join('');
   const back = document.createElement('div'); back.className = 'modal-back'; back.id = 'modal-back';
-  back.innerHTML = '<div class="modal quick who" role="dialog" aria-modal="true" aria-labelledby="who-title"><h2 id="who-title">誰要玩？</h2>'+
-    '<div class="who-grid">'+list.map(x => '<button class="who-btn'+(x.id===last?' last':'')+'" data-act="who" data-sid="'+esc(x.id)+'"><span class="who-face" aria-hidden="true">'+esc(x.emoji||'🙂')+'</span><span class="who-name">'+esc(x.name)+'</span></button>').join('')+'</div>'+
+  back.innerHTML = '<div class="modal quick who" role="dialog" aria-modal="true" aria-labelledby="who-title"><h2 id="who-title">誰要玩？</h2>'+tabs+
+    '<div class="who-body">'+body+'</div>'+
     '<div class="row-actions"><button class="btn secondary" data-act="who" data-sid="">不記名，直接玩</button><button class="btn" data-act="modal-close">取消</button></div></div>';
   app.appendChild(back);
   const f = back.querySelector('.who-btn.last') || back.querySelector('.who-btn'); if(f) f.focus();
@@ -6988,9 +7035,16 @@ function rangeStart(k){
   if(k === 'term'){ const m = now.getMonth(), y = now.getFullYear(); return m >= 7 ? new Date(y, 7, 1).getTime() : m >= 1 ? new Date(y, 1, 1).getTime() : new Date(y - 1, 7, 1).getTime(); }
   return Date.now() - (+k) * 864e5;
 }
+// ui.repStu：學生編號、'' 不記名、'*' 全部、'c:班級編號' 全班、'g:班級編號|組別' 一組
+function repSids(k){
+  if(k.startsWith('c:')){ const c = k.slice(2); return new Set(students().filter(x => stuCls(x) === c).map(x => x.id)); }
+  if(k.startsWith('g:')){ const i = k.indexOf('|'), c = k.slice(2, i), g = k.slice(i + 1); return new Set(students().filter(x => stuCls(x) === c && (x.grp || '').trim() === g).map(x => x.id)); }
+  return null;
+}
+const repLabel = k => k === '*' ? '全部學生' : k.startsWith('c:') ? '全班：' + clsName(k.slice(2)) : k.startsWith('g:') ? clsName(k.slice(2, k.indexOf('|'))) + ' ' + k.slice(k.indexOf('|') + 1) : stuName(k);
 function repRounds(){
-  const sid = ui.repStu || '', from = rangeStart(ui.repRange || '30');
-  return store.records.filter(r => (sid === '*' ? true : (r.sid || '') === sid) && r.t >= from).sort((a, b) => a.t - b.t);
+  const sid = ui.repStu || '', from = rangeStart(ui.repRange || '30'), set = repSids(sid);
+  return store.records.filter(r => (sid === '*' ? true : set ? set.has(r.sid) : (r.sid || '') === sid) && r.t >= from).sort((a, b) => a.t - b.t);
 }
 // 依「題庫＋遊戲」整理：次數、題數、一次答對、提示後答對、看示範，第一次與最近一次的一次答對率
 function repGroups(rounds){
@@ -7018,14 +7072,40 @@ function trendSVG(rounds){
     '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="一次答對率走勢，從 '+pct(roundStat(pts[0]).first, roundStat(pts[0]).n)+' 到 '+pct(roundStat(pts[pts.length-1]).first, roundStat(pts[pts.length-1]).n)+'">'+grid+'<path d="'+line+'" class="tr-line"/>'+dots+lab+'</svg></figure>';
 }
 function studentsHTML(){
-  const list = students();
+  const cs = classes();
+  let cid = ui.stuCls == null ? '*' : ui.stuCls;
+  if(cid !== '*' && cid !== '' && !clsById(cid)) cid = '*';
+  ui.stuCls = cid;
+  const all = students(), list = clsStudents(cid), cur = clsById(cid);
+  const chip = (v, label, n) => '<button class="fchip small" data-act="stu-cls" data-c="'+esc(v)+'" aria-pressed="'+(cid === v)+'">'+esc(label)+'<small>'+n+'</small></button>';
+  const bar = '<div class="cls-bar" role="group" aria-label="班級">'+chip('*', '全部', all.length)+cs.map(c => chip(c.id, c.name, clsStudents(c.id).length)).join('')+
+    (cs.length && all.some(x => !stuCls(x)) ? chip('', '未分班', clsStudents('').length) : '')+
+    '<span class="cls-new"><input type="text" id="cls-new" maxlength="16" placeholder="新班級名稱，例如：資源班 A" aria-label="新班級名稱"><button class="btn small secondary" data-act="cls-add">＋ 新增班級</button></span></div>';
+  const signed = !!(window.cloudSync && window.cloudSync.signedIn && window.cloudSync.signedIn());
+  const shareN = cur && cur.share && cur.share.emails ? cur.share.emails.length : 0;
+  const manage = !cur ? '' : cur.ext ?
+    '<div class="cls-manage"><span class="cls-shared">共享班級：'+esc(cur.ext.ownerName || '其他老師')+' 建立，和 '+((cur.ext.members || []).length)+' 位老師一起用</span>'+
+      '<button class="btn small secondary" data-act="rep-stu" data-sid="c:'+esc(cur.id)+'">看全班報表</button>'+
+      '<button class="btn small secondary" data-cloud="cls-share" data-c="'+esc(cur.id)+'">共享設定</button></div>' :
+    '<div class="cls-manage"><label>班級名稱<input type="text" value="'+esc(cur.name)+'" maxlength="16" data-f="cls-name" data-c="'+esc(cur.id)+'"></label>'+
+      '<button class="btn small secondary" data-act="rep-stu" data-sid="c:'+esc(cur.id)+'">看全班報表</button>'+
+      (signed ? '<button class="btn small secondary" data-cloud="cls-share" data-c="'+esc(cur.id)+'">'+(shareN ? '已和 '+shareN+' 位老師共享' : '和同班老師共享')+'</button>' : '<span class="note">登入後可以和同班老師共享這個班級。</span>')+
+      '<button class="btn small danger" data-act="cls-del" data-c="'+esc(cur.id)+'" data-confirm="'+(shareN ? '確定刪除？同班老師也會看不到這個班' : '確定刪除班級？學生會改成未分班')+'">刪除班級</button></div>';
+  const gs = clsGroups(cid === '*' ? '*' : cid), dl = '<datalist id="grp-dl">'+[...new Set(gs.concat(['第 1 組','第 2 組','第 3 組','第 4 組']))].map(g => '<option value="'+esc(g)+'">').join('')+'</datalist>';
+  const clsSel = x => cs.length ? '<select data-fs="stu-cls" data-sid="'+esc(x.id)+'" aria-label="'+esc(x.name)+' 的班級">'+cs.map(c => '<option value="'+esc(c.id)+'"'+(stuCls(x) === c.id ? ' selected' : '')+'>'+esc(c.name)+'</option>').join('')+'<option value=""'+(stuCls(x) ? '' : ' selected')+'>未分班</option></select>' : '';
+  const row = x => '<li><button class="stu-face" data-act="stu-emoji" data-sid="'+esc(x.id)+'" aria-label="換 '+esc(x.name)+' 的頭像">'+esc(x.emoji||'🙂')+'</button>'+
+      '<div class="stu-main"><input type="text" value="'+esc(x.name)+'" maxlength="12" data-f="stu-name" data-sid="'+esc(x.id)+'" aria-label="學生代號">'+
+      '<div class="stu-meta">'+clsSel(x)+'<input type="text" class="stu-grp" list="grp-dl" value="'+esc(x.grp || '')+'" maxlength="12" placeholder="組別" data-f="stu-grp" data-sid="'+esc(x.id)+'" aria-label="'+esc(x.name)+' 的組別"></div></div>'+
+      '<div class="stu-acts"><button class="btn small secondary" data-act="rep-stu" data-sid="'+esc(x.id)+'">看報表</button>'+
+      '<button class="btn small danger" data-act="stu-del" data-sid="'+esc(x.id)+'" data-confirm="確定刪除？紀錄也會刪除">刪除</button></div></li>';
+  const grpBtns = cur && gs.length ? '<div class="cls-grps">'+gs.map(g => '<button class="btn small secondary" data-act="rep-stu" data-sid="g:'+esc(cur.id)+'|'+esc(g)+'">看「'+esc(g)+'」報表</button>').join('')+'</div>' : '';
+  const listHTML = !all.length ? '<div class="empty">還沒有學生。加入學生後，首頁開始遊戲時會先問「誰要玩？」。</div>' : !list.length ? '<div class="empty">這個班級還沒有學生。在上面輸入代號就會加進這個班。</div>' :
+    (gs.length && cid !== '*' ? gs.concat(['']).map(g => { const m = list.filter(x => (x.grp || '').trim() === g); return m.length ? '<h3 class="stu-grp-h">'+esc(g || '未分組')+'<small>'+m.length+' 人</small></h3><ul class="stu-list">'+m.map(row).join('')+'</ul>' : ''; }).join('') : '<ul class="stu-list">'+list.map(row).join('')+'</ul>');
   return '<section class="stu-sec"><div class="row-actions"><h2>學生名單</h2></div>'+
-    '<p class="note">建議用代號或暱稱（例如：小星、A 同學），不要用全名。名單會跟著老師帳號備份，換裝置也看得到；學生不需要帳號。</p>'+
-    '<div class="stu-add"><input type="text" id="stu-new" maxlength="12" placeholder="例如：小星" aria-label="學生代號"><button class="btn primary" data-act="stu-add">加入學生</button></div>'+
-    (list.length ? '<ul class="stu-list">'+list.map(x => '<li><button class="stu-face" data-act="stu-emoji" data-sid="'+esc(x.id)+'" aria-label="換 '+esc(x.name)+' 的頭像">'+esc(x.emoji||'🙂')+'</button>'+
-      '<input type="text" value="'+esc(x.name)+'" maxlength="12" data-f="stu-name" data-sid="'+esc(x.id)+'" aria-label="學生代號">'+
-      '<button class="btn small secondary" data-act="rep-stu" data-sid="'+esc(x.id)+'">看報表</button>'+
-      '<button class="btn small danger" data-act="stu-del" data-sid="'+esc(x.id)+'" data-confirm="確定刪除？紀錄也會刪除">刪除</button></li>').join('')+'</ul>' : '<div class="empty">還沒有學生。加入學生後，首頁開始遊戲時會先問「誰要玩？」。</div>')+
+    '<p class="note">建議用代號或暱稱（例如：小星、A 同學），不要用全名。可以先建立班級，再替學生填組別（例如：第 1 組）。名單會跟著老師帳號備份，換裝置也看得到；學生不需要帳號。</p>'+
+    bar+manage+
+    '<div class="stu-add"><input type="text" id="stu-new" maxlength="12" placeholder="例如：小星" aria-label="學生代號"><button class="btn primary" data-act="stu-add">'+(cur ? '加入「'+esc(cur.name)+'」' : '加入學生')+'</button></div>'+
+    grpBtns+dl+listHTML+
     '<div class="toggle"><div><div class="t">開始遊戲前問「誰要玩？」</div><div class="d">關掉時紀錄不分學生。</div></div><div class="seg"><button data-act="set" data-k="askStu" data-v="1" aria-pressed="'+(store.settings.askStu !== false)+'">開</button><button data-act="set" data-k="askStu" data-v="0" aria-pressed="'+(store.settings.askStu === false)+'">關</button></div></div>'+
     '</section>';
 }
@@ -7036,7 +7116,12 @@ function reportHTML(){
   const opt = (v, label, cur) => '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(label)+'</option>';
   const rounds = repRounds(), groups = repGroups(rounds);
   const tot = rounds.reduce((a, r) => { const st = roundStat(r); a.n += st.n; a.first += st.first; a.shown += st.shown; return a; }, {n: 0, first: 0, shown: 0});
-  const head = '<div class="rep-bar"><label>學生<select data-fs="rep-stu">'+list.map(x => opt(x.id, (x.emoji||'')+' '+x.name, sid)).join('')+opt('', '未選學生（不記名）', sid)+opt('*', '全部學生', sid)+'</select></label>'+
+  const cs = classes();
+  const stuOpts = cs.length ? cs.concat([{id: '', name: '未分班'}]).map(c => { const m = list.filter(x => stuCls(x) === c.id); if(!m.length) return '';
+      const gs = clsGroups(c.id);
+      return '<optgroup label="'+esc(c.name)+'">'+(c.id ? opt('c:'+c.id, '全班：'+c.name, sid)+gs.map(g => opt('g:'+c.id+'|'+g, '　'+g+'（'+m.filter(x => (x.grp||'').trim() === g).length+' 人）', sid)).join('') : '')+m.map(x => opt(x.id, (x.emoji||'')+' '+x.name+(x.grp ? '（'+x.grp+'）' : ''), sid)).join('')+'</optgroup>'; }).join('')
+    : list.map(x => opt(x.id, (x.emoji||'')+' '+x.name, sid)).join('');
+  const head = '<div class="rep-bar"><label>學生<select data-fs="rep-stu">'+stuOpts+opt('', '未選學生（不記名）', sid)+opt('*', '全部學生', sid)+'</select></label>'+
     '<label>期間<select data-fs="rep-range">'+RANGES.map(r => opt(r[0], r[1], ui.repRange || '30')).join('')+'</select></label>'+
     '<button class="btn secondary" data-act="rep-xlsx"'+(rounds.length?'':' aria-disabled="true"')+'>'+I.download+'匯出 Excel</button><button class="btn secondary" data-act="rep-print"'+(rounds.length?'':' aria-disabled="true"')+'>列印</button><span class="status" id="rep-msg" role="status"></span></div>';
   if(!rounds.length) return '<section class="rep-sec"><h2>IEP 報表</h2>'+head+'<div class="empty">這段期間沒有紀錄。</div></section>';
@@ -7048,7 +7133,7 @@ function reportHTML(){
       '<td>'+(g.rounds.length > 1 ? pct(roundStat(f).first, roundStat(f).n)+' → '+pct(roundStat(l).first, roundStat(l).n) : '—')+'</td>'+
       '<td>'+(weak.length ? weak.map(e => esc(e.q)+'（'+e.miss+'／'+e.n+'）').join('、') : '都一次答對')+'</td></tr>';
   }).join('');
-  return '<section class="rep-sec" id="rep-print"><h2>IEP 報表：'+esc(sid === '*' ? '全部學生' : stuName(sid))+'<small>（'+esc((RANGES.find(r => r[0] === (ui.repRange||'30'))||RANGES[0])[1])+'，'+fmtDate(rounds[0].t)+'～'+fmtDate(rounds[rounds.length-1].t)+'）</small></h2>'+head+
+  return '<section class="rep-sec" id="rep-print"><h2>IEP 報表：'+esc(repLabel(sid))+'<small>（'+esc((RANGES.find(r => r[0] === (ui.repRange||'30'))||RANGES[0])[1])+'，'+fmtDate(rounds[0].t)+'～'+fmtDate(rounds[rounds.length-1].t)+'）</small></h2>'+head+
     '<div class="rep-tiles">'+tiles+'</div>'+trendSVG(rounds)+
     '<h3>各題庫的表現</h3><p class="note">「一次答對」越高、「看示範」越低，表示越熟練。「需要加強」列出最常需要提示的題目（需要提示次數／出現次數）。</p>'+
     '<div class="tbl-wrap"><table><thead><tr><th>題庫</th><th>遊戲</th><th>次數</th><th>題數</th><th>一次答對</th><th>提示後答對</th><th>看示範</th><th>第一次 → 最近</th><th>需要加強</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';
@@ -7056,19 +7141,23 @@ function reportHTML(){
 async function reportXLSX(){
   const msg = document.getElementById('rep-msg'), say = t => { if(msg) msg.textContent = t; };
   const rounds = repRounds(); if(!rounds.length) return;
-  const who = ui.repStu === '*' ? '全部學生' : stuName(ui.repStu);
-  const sum = [['學生', '題庫', '遊戲', '次數', '題數', '一次答對', '提示後答對', '看示範', '一次答對率', '第一次一次答對率', '最近一次答對率']];
-  repGroups(rounds).forEach(g => { const f = roundStat(g.rounds[0]), l = roundStat(g.rounds[g.rounds.length-1]);
-    sum.push([who, g.set, gameName(g.game), g.rounds.length, g.n, g.first, g.hint, g.shown, pct(g.first, g.n), pct(f.first, f.n), pct(l.first, l.n)]); });
-  const det = [['時間', '學生', '題庫', '遊戲', '第幾題', '題目', '結果', '圖卡張數']];
-  rounds.forEach(r => r.items.forEach((x, i) => det.push([fmtTime(r.t), stuName(r.sid), r.set, gameName(r.game), i + 1, x.q || '', LV[x.level] || '', x.n || ''])));
+  const who = repLabel(ui.repStu || '');
+  // 選全班、一組或全部學生時，摘要每位學生各列一份
+  const multi = ui.repStu === '*' || /^[cg]:/.test(ui.repStu || '');
+  const sum = [['學生', '班級', '組別', '題庫', '遊戲', '次數', '題數', '一次答對', '提示後答對', '看示範', '一次答對率', '第一次一次答對率', '最近一次答對率']];
+  const sumRows = (rs, name, x) => repGroups(rs).forEach(g => { const f = roundStat(g.rounds[0]), l = roundStat(g.rounds[g.rounds.length-1]);
+    sum.push([name, x ? clsName(stuCls(x)) : '', x ? (x.grp || '') : '', g.set, gameName(g.game), g.rounds.length, g.n, g.first, g.hint, g.shown, pct(g.first, g.n), pct(f.first, f.n), pct(l.first, l.n)]); });
+  if(multi){ const ids = [...new Set(rounds.map(r => r.sid || ''))]; ids.forEach(id => sumRows(rounds.filter(r => (r.sid || '') === id), stuName(id), stuById(id))); }
+  else sumRows(rounds, who, stuById(ui.repStu));
+  const det = [['時間', '學生', '班級', '組別', '題庫', '遊戲', '第幾題', '題目', '結果', '圖卡張數']];
+  rounds.forEach(r => { const x = stuById(r.sid); r.items.forEach((it, i) => det.push([fmtTime(r.t), stuName(r.sid), x ? clsName(stuCls(x)) : '', x ? (x.grp || '') : '', r.set, gameName(r.game), i + 1, it.q || '', LV[it.level] || '', it.n || ''])); });
   const name = 'IEP報表_' + who.replace(/[\\/:*?"<>|]/g, '') + '_' + fmtDate(Date.now()).replace(/／/g, '-');
   try{ await loadXLSX(); }catch(e){}
   try{
     if(window.XLSX){
       const wb = XLSX.utils.book_new();
-      const w1 = XLSX.utils.aoa_to_sheet(sum); w1['!cols'] = sum[0].map((c, i) => ({wch: i === 1 ? 24 : 12}));
-      const w2 = XLSX.utils.aoa_to_sheet(det); w2['!cols'] = det[0].map((c, i) => ({wch: i === 5 ? 36 : i === 0 ? 18 : 12}));
+      const w1 = XLSX.utils.aoa_to_sheet(sum); w1['!cols'] = sum[0].map((c, i) => ({wch: i === 3 ? 24 : 12}));
+      const w2 = XLSX.utils.aoa_to_sheet(det); w2['!cols'] = det[0].map((c, i) => ({wch: i === 7 ? 36 : i === 0 ? 18 : 12}));
       XLSX.utils.book_append_sheet(wb, w1, '摘要'); XLSX.utils.book_append_sheet(wb, w2, '每題紀錄');
       saveFile(name + '.xlsx', new Uint8Array(XLSX.write(wb, {type: 'array', bookType: 'xlsx'})), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     } else {
@@ -7084,7 +7173,7 @@ function recordsHTML(){
   const opt = (v, label) => '<option value="'+esc(v)+'"'+(sid===v?' selected':'')+'>'+esc(label)+'</option>';
   const rows = list.slice(0, 200).map(r => {
     const first = r.items.filter(x => x.level===0).length;
-    return '<tr><td style="white-space:nowrap">'+fmtTime(r.t)+'</td><td style="white-space:nowrap">'+esc(stuFace(r.sid))+' '+esc(stuName(r.sid))+'</td><td style="white-space:nowrap">'+esc(gameName(r.game))+'</td><td>'+esc(r.set)+'</td><td>'+r.items.length+(r.game==='sort'||r.game==='box'?' 張':r.game==='mem'?' 對':r.game==='label'?' 個':r.game==='spot'?' 處':r.game==='trace'||r.game==='spell'?' 個':r.game==='sent'?' 句':r.game==='scene'?' 個情境':' 題')+'，一次答對 '+first+
+    return '<tr><td style="white-space:nowrap">'+fmtTime(r.t)+'</td><td style="white-space:nowrap">'+esc(stuFace(r.sid))+' '+esc(stuName(r.sid))+(r.by ? '<small class="rec-by">'+esc((r.byName || '其他老師')+' 帶的')+'</small>' : '')+'</td><td style="white-space:nowrap">'+esc(gameName(r.game))+'</td><td>'+esc(r.set)+'</td><td>'+r.items.length+(r.game==='sort'||r.game==='box'?' 張':r.game==='mem'?' 對':r.game==='label'?' 個':r.game==='spot'?' 處':r.game==='trace'||r.game==='spell'?' 個':r.game==='sent'?' 句':r.game==='scene'?' 個情境':' 題')+'，一次答對 '+first+
       r.items.map((x,i) => (x.q ? '<details class="lv l'+x.level+'"><summary>'+(i+1)+'. '+LV[x.level]+'</summary><span class="lv-q">'+esc(x.q)+'</span></details>' : '<span class="lv l'+x.level+'">'+(i+1)+'. '+LV[x.level]+'</span>')).join('')+'</td></tr>';
   }).join('');
   const note = '<p class="note">記錄每題用到的提示層級。'+(window.cloudSync && window.cloudSync.signedIn && window.cloudSync.signedIn() ? '紀錄會備份到老師的雲端帳號（最近 '+REC_MAX+' 筆），換裝置登入也看得到。' : '紀錄只存在這台裝置；老師登入後會備份到雲端。')+'學生畫面不會顯示。點每題的標籤可看到題目。</p>';
@@ -7921,6 +8010,10 @@ app.addEventListener('click', e => {
     case 'who': pickWho(b.dataset.sid); break;
     case 'stu-add': { const inp = document.getElementById('stu-new'); if(inp && addStudent(inp.value)){ render(); const n = document.getElementById('stu-new'); if(n) n.focus(); } break; }
     case 'stu-del': if(armed(b)){ delStudent(b.dataset.sid); render(); } break;
+    case 'stu-cls': ui.stuCls = b.dataset.c; render(); break;
+    case 'cls-add': { const inp = document.getElementById('cls-new'); const c = inp && addClass(inp.value); if(c){ ui.stuCls = c.id; render(); const n = document.getElementById('stu-new'); if(n) n.focus(); } else if(inp) inp.focus(); break; }
+    case 'cls-del': if(armed(b)){ delClass(b.dataset.c); render(); } break;
+    case 'who-cls': { ui.whoCls = b.dataset.c; store.settings.whoCls = b.dataset.c; save(); const pp = ui.pendingPlay; if(pp) whoModal(pp.id, pp.game); break; }
     case 'stu-emoji': { const x = stuById(b.dataset.sid); if(x){ const i = STU_EMOJI.indexOf(x.emoji); x.emoji = STU_EMOJI[(i + 1) % STU_EMOJI.length]; x.at = Date.now(); save(); render(); } break; }
     case 'rep-stu': ui.repStu = b.dataset.sid; render(); { const r = document.querySelector('.rep-sec'); if(r) r.scrollIntoView({block:'start'}); } break;
     case 'rep-xlsx': reportXLSX(); break;
@@ -7980,6 +8073,8 @@ app.addEventListener('input', e => {
   const qi = +t.dataset.qi, oi = +t.dataset.oi;
   if(f==='students'){ store.settings.students = t.value; saveSoon(); }
   if(f==='stu-name'){ const x = stuById(t.dataset.sid); if(x){ x.name = t.value.trim().slice(0, 12) || x.name; x.at = Date.now(); saveSoon(); } }
+  else if(f==='stu-grp'){ const x = stuById(t.dataset.sid); if(x){ x.grp = t.value.trim().slice(0, 12); x.at = Date.now(); saveSoon(); } }
+  else if(f==='cls-name'){ const c = clsById(t.dataset.c); if(c && t.value.trim()){ c.name = t.value.trim().slice(0, 16); c.at = Date.now(); saveSoon(); } }
   if(f==='gatepin'){ const v = t.value.replace(/\D/g, '').slice(0, 6); if(v !== t.value) t.value = v; store.settings.gatePin = v; saveSoon(); const m = document.getElementById('pin-msg'); if(m) m.textContent = v.length >= 4 ? '已設定。下次進入老師專區要輸入這組密碼。' : '請輸入 4 到 6 位數字；設定好之前，先用「按住 2 秒」。'; }
   else if(f==='sname' && set){ set.name = t.value; saveSoon(); }
   else if(f==='qtext' && set){ set.questions[qi].text = t.value; saveSoon(); refreshWarn(qi); refreshZy(qi); }
@@ -8022,6 +8117,7 @@ app.addEventListener('input', e => {
 app.addEventListener('change', e => {
   const t = e.target, k = t.dataset && t.dataset.fs; if(!k) return;
   if(k === 'rep-stu'){ ui.repStu = t.value; render(); return; }
+  if(k === 'stu-cls'){ const x = stuById(t.dataset.sid); if(x){ x.cls = t.value; x.at = Date.now(); save(); render(); } return; }
   if(k === 'rep-range'){ ui.repRange = t.value; render(); return; }
   if(k === 'rec-stu'){ ui.recStu = t.value; render(); return; }
   if(k === 'fSubj' || k === 'fBand' || k === 'fTag'){ store.settings[k] = t.value; save(); refreshHomeSets(); return; }
