@@ -977,6 +977,12 @@ img.bx-pic{max-height:26vh;max-width:100%;border-radius:14px;letter-spacing:0}
 .bx-apic.sym-pic{color:var(--correct-deep)}
 .bx-apic.sym-pic svg{width:1em;height:1em}
 img.bx-apic{max-height:18vh;max-width:60%;border-radius:12px}
+.bx-hint{display:flex;align-items:center;justify-content:center;gap:10px 16px;flex-wrap:wrap;max-width:100%;padding:10px 22px;border-radius:22px;background:var(--hint-bg);color:var(--hint-ink);border:3px dashed var(--accent-deep);animation:pop .4s ease-out}
+.bx-hl{display:inline-flex;align-items:center;gap:.3em;font-weight:700;font-size:calc(20px * var(--scale))}
+.bx-hl svg{width:1.2em;height:1.2em}
+.bx-ht{font-family:var(--font-q);font-weight:700;font-size:calc(clamp(24px,3.4vmin,38px) * var(--scale));line-height:1.5;min-width:0}
+.modal.bx-card.bx-yay{animation:bxYay .7s ease-out}
+@keyframes bxYay{0%{transform:scale(1)}30%{transform:scale(1.06) rotate(-1.5deg)}60%{transform:scale(.98) rotate(1deg)}100%{transform:none}}
 .bx-fb:empty{display:none}
 .bx-acts{width:100%;justify-content:center}
 .modal .bx-acts .btn{flex:1 1 220px;max-width:340px}
@@ -1017,6 +1023,8 @@ img.bx-apic{max-height:18vh;max-width:60%;border-radius:12px}
   img.bx-pic{max-height:22vh}
   .modal .bx-text{font-size:calc(28px * var(--scale));line-height:1.45}
   .modal .bx-acts .btn.big{min-height:56px}
+  .bx-ht{font-size:calc(22px * var(--scale))}
+  .bx-hint{padding:6px 16px}
   .modal .bx-name{font-size:calc(56px * var(--scale))}
 }
 /* 情境選擇：上面是情境（圖＋文字＋問題），下面是做法卡；選了以後，蓋在畫面上的卡片說明會發生什麼事 */
@@ -2045,8 +2053,8 @@ function sentSamples(){
     ])
   ];
 }
-// 第八個遊戲「開箱與轉盤」：範例開箱卡片。answer 是參考答案（選填，按「看答案」才出現），answerImage 是答案圖示
-const bc = (text, image, answer, answerImage) => ({id:uid(), text, image:image||'', answer:answer||'', answerImage:answerImage||''});
+// 第八個遊戲「開箱與轉盤」：範例開箱卡片。hint 是提示（按「提示」才出現），answer 是參考答案（選填，按「看答案」才出現），answerImage 是答案圖示
+const bc = (text, image, answer, answerImage, hint) => ({id:uid(), text, image:image||'', hint:hint||'', answer:answer||'', answerImage:answerImage||''});
 // 第九個遊戲「情境選擇」的範例題庫：社會技巧、情緒調整、安全、公共禮貌
 function sceneSamples(){
   const O = (text, image, why, ok) => ({id:uid(), text, image:image||'', ok:!!ok, why:why||''});
@@ -2152,64 +2160,64 @@ function boxSamples(){
   const B = (name, subject, grade, items) => ({id:uid(), name, subject, grade, sample:true, questions:[], box:{items}});
   return [
     B('猜猜我是誰','自然','低年級',[
-      bc('我有長長的鼻子、大大的耳朵。我是誰？','❓','大象','🐘'),
-      bc('我的脖子長長的，可以吃到高高的樹葉。我是誰？','❓','長頸鹿','🦒'),
-      bc('我會「喵喵」叫，喜歡抓老鼠。我是誰？','❓','貓','🐱'),
-      bc('我住在水裡，會游泳。我是誰？','❓','魚','🐟'),
-      bc('我有長長的耳朵，愛吃紅蘿蔔。我是誰？','❓','兔子','🐰'),
-      bc('我身上有黑白條紋，長得像馬。我是誰？','❓','斑馬','🦓'),
-      bc('我是鳥，可是不會飛，住在很冷的地方。我是誰？','❓','企鵝','🐧'),
-      bc('我很會跳，肚子上有一個口袋。我是誰？','❓','袋鼠','🦘')
+      bc('我有長長的鼻子、大大的耳朵。我是誰？','❓','大象','🐘','牠是很大的灰色動物，會用鼻子喝水。'),
+      bc('我的脖子長長的，可以吃到高高的樹葉。我是誰？','❓','長頸鹿','🦒','牠的身上有咖啡色的斑點。'),
+      bc('我會「喵喵」叫，喜歡抓老鼠。我是誰？','❓','貓','🐱','牠是常見的寵物，臉上有長長的鬍鬚。'),
+      bc('我住在水裡，會游泳。我是誰？','❓','魚','🐟','牠用鰭和尾巴游泳，會吐泡泡。'),
+      bc('我有長長的耳朵，愛吃紅蘿蔔。我是誰？','❓','兔子','🐰','牠會一跳一跳的，尾巴短短的。'),
+      bc('我身上有黑白條紋，長得像馬。我是誰？','❓','斑馬','🦓','牠住在草原上，名字裡有一個「馬」字。'),
+      bc('我是鳥，可是不會飛，住在很冷的地方。我是誰？','❓','企鵝','🐧','牠走路搖搖擺擺，身體是黑色和白色的。'),
+      bc('我很會跳，肚子上有一個口袋。我是誰？','❓','袋鼠','🦘','牠住在澳洲，媽媽把寶寶放在口袋裡。')
     ]),
     B('說說看：我的生活','國文','低年級',[
-      bc('早上起床後，你會先做什麼？','🌅','我起床後，會先刷牙、洗臉。'),
-      bc('你最喜歡吃什麼？為什麼？','🍱','我最喜歡吃水餃，因為很好吃。'),
-      bc('下課的時候，你喜歡玩什麼？','⚽','下課的時候，我喜歡去操場玩球。'),
-      bc('你喜歡什麼動物？牠長什麼樣子？','🐶','我喜歡小狗，牠有毛毛的尾巴。'),
-      bc('放學回家後，你會做什麼？','🏠','放學回家後，我會先寫功課。'),
-      bc('放假的時候，你想去哪裡玩？','🎡','放假的時候，我想去公園玩。'),
-      bc('今天的天氣怎麼樣？','☀️','今天是晴天，太陽很大。'),
-      bc('你的好朋友是誰？你們會一起做什麼？','🤝','我的好朋友是小華，我們會一起畫畫。')
+      bc('早上起床後，你會先做什麼？','🌅','我起床後，會先刷牙、洗臉。','','可以這樣說：「我起床後，會先……」'),
+      bc('你最喜歡吃什麼？為什麼？','🍱','我最喜歡吃水餃，因為很好吃。','','可以這樣說：「我最喜歡吃……，因為……」'),
+      bc('下課的時候，你喜歡玩什麼？','⚽','下課的時候，我喜歡去操場玩球。','','可以這樣說：「下課的時候，我喜歡……」'),
+      bc('你喜歡什麼動物？牠長什麼樣子？','🐶','我喜歡小狗，牠有毛毛的尾巴。','','可以這樣說：「我喜歡……，牠有……」'),
+      bc('放學回家後，你會做什麼？','🏠','放學回家後，我會先寫功課。','','可以這樣說：「放學回家後，我會……」'),
+      bc('放假的時候，你想去哪裡玩？','🎡','放假的時候，我想去公園玩。','','可以這樣說：「放假的時候，我想去……」'),
+      bc('今天的天氣怎麼樣？','☀️','今天是晴天，太陽很大。','','看看窗外，可以這樣說：「今天是……天。」'),
+      bc('你的好朋友是誰？你們會一起做什麼？','🤝','我的好朋友是小華，我們會一起畫畫。','','可以這樣說：「我的好朋友是……，我們會一起……」')
     ]),
     B('心算轉一轉','數學','低年級',[
-      bc('2 加 3 等於多少？','🍎🍎➕🍎🍎🍎','5'),
-      bc('4 加 1 等於多少？','⭐⭐⭐⭐➕⭐','5'),
-      bc('3 加 3 等於多少？','🐟🐟🐟➕🐟🐟🐟','6'),
-      bc('2 加 2 等於多少？','🚗🚗➕🚗🚗','4'),
-      bc('1 加 5 等於多少？','🌸➕🌸🌸🌸🌸🌸','6'),
-      bc('5 減 2 等於多少？','🍪🍪🍪🍪🍪➖🍪🍪','3'),
-      bc('6 減 1 等於多少？','🎈🎈🎈🎈🎈🎈➖🎈','5'),
-      bc('4 減 3 等於多少？','🍩🍩🍩🍩➖🍩🍩🍩','1')
+      bc('2 加 3 等於多少？','🍎🍎➕🍎🍎🍎','5','','先數 2 個蘋果，再接著數 3 個。'),
+      bc('4 加 1 等於多少？','⭐⭐⭐⭐➕⭐','5','','4 的下一個數是多少？'),
+      bc('3 加 3 等於多少？','🐟🐟🐟➕🐟🐟🐟','6','','數一數，左邊和右邊一共有幾條魚？'),
+      bc('2 加 2 等於多少？','🚗🚗➕🚗🚗','4','','數一數，一共有幾輛車？'),
+      bc('1 加 5 等於多少？','🌸➕🌸🌸🌸🌸🌸','6','','5 的下一個數是多少？'),
+      bc('5 減 2 等於多少？','🍪🍪🍪🍪🍪➖🍪🍪','3','','5 片餅乾吃掉 2 片，還剩幾片？'),
+      bc('6 減 1 等於多少？','🎈🎈🎈🎈🎈🎈➖🎈','5','','6 的前一個數是多少？'),
+      bc('4 減 3 等於多少？','🍩🍩🍩🍩➖🍩🍩🍩','1','','4 個甜甜圈拿走 3 個，還剩幾個？')
     ]),
     B('英文：What is it?','英文','中年級',[
-      bc('What is it?','🐱','It is a cat.'),
-      bc('What is it?','🐶','It is a dog.'),
-      bc('What is it?','🍎','It is an apple.'),
-      bc('What is it?','📕','It is a book.'),
-      bc('What is it?','🐦','It is a bird.'),
-      bc('What is it?','⚽','It is a ball.'),
-      bc('What is it?','🐟','It is a fish.'),
-      bc('What is it?','✏️','It is a pencil.')
+      bc('What is it?','🐱','It is a cat.','','這是貓。可以這樣說：It is a …'),
+      bc('What is it?','🐶','It is a dog.','','這是狗。可以這樣說：It is a …'),
+      bc('What is it?','🍎','It is an apple.','','這是蘋果。apple 前面要用 an：It is an …'),
+      bc('What is it?','📕','It is a book.','','這是書。可以這樣說：It is a …'),
+      bc('What is it?','🐦','It is a bird.','','這是鳥。可以這樣說：It is a …'),
+      bc('What is it?','⚽','It is a ball.','','這是球。可以這樣說：It is a …'),
+      bc('What is it?','🐟','It is a fish.','','這是魚。可以這樣說：It is a …'),
+      bc('What is it?','✏️','It is a pencil.','','這是鉛筆。可以這樣說：It is a …')
     ]),
     B('心情小卡：說說看','特殊需求','不分年級',[
-      bc('這個人現在的心情怎麼樣？','😊','開心'),
-      bc('這個人現在的心情怎麼樣？','😢','難過'),
-      bc('這個人現在的心情怎麼樣？','😠','生氣'),
-      bc('這個人現在的心情怎麼樣？','😨','害怕'),
-      bc('這個人現在的心情怎麼樣？','😲','驚訝'),
-      bc('生氣的時候，可以怎麼做？','😤','深呼吸，慢慢數到 10，或是告訴老師。'),
-      bc('別人幫助你的時候，要說什麼？','🙏','謝謝你！'),
-      bc('不小心撞到別人，要說什麼？','💥','對不起，你還好嗎？')
+      bc('這個人現在的心情怎麼樣？','😊','開心','','看看嘴巴，是不是笑笑的？'),
+      bc('這個人現在的心情怎麼樣？','😢','難過','','看看眼睛，是不是有眼淚？'),
+      bc('這個人現在的心情怎麼樣？','😠','生氣','','看看眉毛，是不是皺在一起？'),
+      bc('這個人現在的心情怎麼樣？','😨','害怕','','好像被嚇到了，身體縮起來。'),
+      bc('這個人現在的心情怎麼樣？','😲','驚訝','','嘴巴張得大大的，好像看到想不到的事。'),
+      bc('生氣的時候，可以怎麼做？','😤','深呼吸，慢慢數到 10，或是告訴老師。','','想一想，有什麼方法可以讓自己慢慢冷靜下來？'),
+      bc('別人幫助你的時候，要說什麼？','🙏','謝謝你！','','是一句有禮貌的話，第一個字是「謝」。'),
+      bc('不小心撞到別人，要說什麼？','💥','對不起，你還好嗎？','','先道歉，再問問對方有沒有受傷。')
     ]),
     B('認識社區的地方','社會','中年級',[
-      bc('生病了，要去哪裡看醫生？','🤒','醫院','🏥'),
-      bc('想借書來看，可以去哪裡？','📖','圖書館','📚'),
-      bc('要寄信給別人，可以去哪裡？','✉️','郵局','📮'),
-      bc('要買青菜和水果，可以去哪裡？','🥬','市場','🧺'),
-      bc('想溜滑梯、盪鞦韆，可以去哪裡？','🛝','公園','🌳'),
-      bc('發生火災的時候，要請誰來幫忙？','🔥','消防隊','🚒'),
-      bc('迷路的時候，可以請誰幫忙？','😟','警察','👮'),
-      bc('要坐火車，可以去哪裡買票？','🚆','火車站','🚉')
+      bc('生病了，要去哪裡看醫生？','🤒','醫院','🏥','那裡有醫生和護理師。'),
+      bc('想借書來看，可以去哪裡？','📖','圖書館','📚','那裡有很多書，進去要保持安靜。'),
+      bc('要寄信給別人，可以去哪裡？','✉️','郵局','📮','門口有綠色的郵筒。'),
+      bc('要買青菜和水果，可以去哪裡？','🥬','市場','🧺','那裡有很多攤販，很熱鬧。'),
+      bc('想溜滑梯、盪鞦韆，可以去哪裡？','🛝','公園','🌳','那裡有大樹、草地和遊樂器材。'),
+      bc('發生火災的時候，要請誰來幫忙？','🔥','消防隊','🚒','打 119 就能找到他們。'),
+      bc('迷路的時候，可以請誰幫忙？','😟','警察','👮','打 110 就能找到他們，他們穿著制服。'),
+      bc('要坐火車，可以去哪裡買票？','🚆','火車站','🚉','那裡有月台和長長的鐵軌。')
     ])
   ];
 }
@@ -2455,7 +2463,7 @@ const BOX_MAX = 12;
 const boxCardOK = it => !!(String(it.text||'').trim() || it.image);
 const boxCards = set => set.box && Array.isArray(set.box.items) ? set.box.items.filter(boxCardOK) : [];
 function boxPool(set){
-  const own = boxCards(set).map(it => ({id:it.id, text:String(it.text||'').trim(), image:it.image||'', ans:String(it.answer||'').trim(), ansImg:it.answerImage||''}));
+  const own = boxCards(set).map(it => ({id:it.id, text:String(it.text||'').trim(), image:it.image||'', hint:String(it.hint||'').trim(), ans:String(it.answer||'').trim(), ansImg:it.answerImage||''}));
   return own;
 }
 const boxOK = set => boxPool(set).length >= 2;
@@ -2983,10 +2991,13 @@ function homeBandRow(){
   const st = store.settings;
   return '<div class="frow"><span class="flabel">年級</span><div class="chips" role="group" aria-label="年級">'+BANDS.map(x => homeChip('fBand', x[0], x[0], st.fBand)).join('')+'</div></div>';
 }
+const PLAZA_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v0a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0M5 12v8h14v-8M10 20v-5h4v5"/></svg>';
+// 沒有題庫時的「前往題庫廣場查看範例」按鈕（題庫廣場不用登入也能看）
+const plazaBtn = () => '<div class="row-actions empty-acts"><button class="btn blue" data-cloud="hub" data-tab="plaza">'+PLAZA_ICON+'前往題庫廣場查看範例</button></div>';
 function homeTop(){
   return '<header class="topbar"><div class="brand">'+LOGO+'<div class="brand-t"><h1>步步學</h1><p class="tagline"><span>陪伴每個孩子，走出自己的步調。</span><span>步履雖小，自有遠方。</span></p></div></div>'+
     '<div class="top-actions">'+(canInstall()?'<button class="btn ghost" data-act="install">'+I.download+'<span class="fs-t">安裝到主畫面</span></button>':'')+(fsSupported()?'<button class="btn ghost" data-act="fullscreen" aria-label="'+(fsEl()?'離開全螢幕':'全螢幕')+'">'+I.full+'<span class="fs-t">'+(fsEl()?'離開全螢幕':'全螢幕')+'</span></button>':'')+
-    '<button class="btn secondary" data-act="teacher">老師專區</button></div></header>';
+    '<button class="btn secondary" data-cloud="hub" data-tab="plaza">'+PLAZA_ICON+'題庫廣場</button><button class="btn secondary" data-act="teacher">老師專區</button></div></header>';
 }
 // 一張題庫卡片；game = 'random' 時按下去隨機挑一個這份題庫能玩的遊戲
 function homeCard(s, game, demo){
@@ -3008,7 +3019,7 @@ function homeCard(s, game, demo){
 function homeEmpty(pool, game){
   const st = Object.assign({}, store.settings, {game});
   if(pool.demo) return '<div class="empty">想要更多題庫？請老師到「題庫廣場」挑現成的題庫，或到「老師專區」自己新增。<div class="row-actions empty-acts"><button class="btn blue" data-cloud="hub" data-tab="plaza">到題庫廣場挑題庫</button></div></div>';
-  return '<div class="empty">'+(game === 'random' ? '這個分類沒有題庫。請換一個科目或年級。' : homeEmptyText(st))+'</div>';
+  return '<div class="empty">'+(game === 'random' ? '這個分類沒有題庫。請換一個科目或年級。' : homeEmptyText(st))+plazaBtn()+'</div>';
 }
 function homeSetsHTML(pool, game){
   const cards = pool.list.map(s => homeCard(s, game, pool.demo)).join('');
@@ -3059,7 +3070,7 @@ function renderHomeStep(onlySets, pool){
     app.innerHTML = '<div class="screen home home-step">'+homeTop()+
       '<nav class="hstep-nav"><button class="btn secondary" data-act="hstep" data-v="subj">'+BACK_ICON+'換科目</button>'+
       '<h2 class="hs-h"><span class="hs-n">2</span>選遊戲<small>（'+esc(st.fSubj==='全部'?'全部科目':st.fSubj)+(st.fBand!=='全部'?'・'+esc(st.fBand):'')+'）</small></h2></nav>'+
-      (shown.length ? '<div class="games" role="group" aria-label="選擇遊戲">'+shown.map(g => homeGameCard(g, false, cnt(g[0]))).join('')+'</div>' : '<div class="empty">這個科目還沒有題庫。請換一個科目或年級。</div>')+
+      (shown.length ? '<div class="games" role="group" aria-label="選擇遊戲">'+shown.map(g => homeGameCard(g, false, cnt(g[0]))).join('')+'</div>' : '<div class="empty">這個科目還沒有題庫。請換一個科目或年級，或到題庫廣場找現成的題庫。'+plazaBtn()+'</div>')+
       '</div>';
     return;
   }
@@ -5758,14 +5769,16 @@ function boxFocus(){
   if(play.done.size === play.qs.length) el = document.getElementById('next-btn');
   if(el) try{ el.focus({preventScroll:true}); }catch(e){}
 }
+const EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const boxAnsText = it => plain(it.ans || '') || (it.ansImg === '@ok' ? '對' : it.ansImg === '@no' ? '不對' : '');
 const bxSay = (act, label) => canSpeak() ? '<button class="say bx-say" data-act="'+act+'" aria-label="'+esc(label)+'">'+I.speaker+'</button>' : '';
 function boxPopHTML(){
-  const it = play.qs[play.cur], has = !!(it.ans || it.ansImg), shown = has && (play.ans || play.review);
+  // 作答流程：(1)「提示」顯示提示 →(2)「看答案」→(3)「答對了」播放動畫與慶祝音效；沒有提示或答案的卡片就不出現那個按鈕
+  const it = play.qs[play.cur], has = !!(it.ans || it.ansImg), shown = has && (play.ans || play.review), hintOn = !!it.hint && (play.hint || play.review);
   const acts = play.review ? '<button class="btn big primary" data-act="bx-close">'+I.check+'好了</button>' :
-    shown ? '<button class="btn big primary" data-act="bx-right">'+I.check+'好了</button>' :
-    has ? '<button class="btn big secondary" data-act="bx-show">'+I.bulb+'看答案</button><button class="btn big primary" data-act="bx-right">'+I.star+'答對了</button>' :
-    '<button class="btn big primary" data-act="bx-right">'+I.star+'說完了</button>';
+    (it.hint && !play.hint ? '<button class="btn big secondary" data-act="bx-hint">'+I.bulb+'提示</button>' : '')+
+    (has && !play.ans ? '<button class="btn big secondary" data-act="bx-show">'+EYE_ICON+'看答案</button>' : '')+
+    '<button class="btn big primary" data-act="bx-right">'+I.star+(has ? '答對了' : '說完了')+'</button>';
   return '<div class="modal-back bx-back" id="bx-pop">'+
     '<div class="modal bx-card" role="dialog" aria-modal="true" aria-labelledby="bx-title">'+
     '<button class="btn ghost bx-x" data-act="bx-close">'+I.x+(play.review || shown ? '關閉' : '放回去')+'</button>'+
@@ -5773,6 +5786,7 @@ function boxPopHTML(){
     (play.who && !play.review ? '<p class="bx-who">'+zyHTML('輪到')+' <b>'+esc(play.who)+'</b></p>' : '')+
     (it.image ? '<div class="bx-picbox">'+pic(it.image,'bx-pic')+'</div>' : '')+
     (it.text ? '<div class="bx-qrow"><h2 class="bx-text" id="bx-title" aria-label="'+esc(plain(it.text))+'">'+zyHTML(it.text)+'</h2>'+bxSay('bx-say-q','聽題目')+'</div>' : '<h2 class="bx-text" id="bx-title" aria-label="圖片卡片"></h2>')+
+    (hintOn ? '<div class="bx-hint"><span class="bx-hl">'+I.bulb+zyHTML('提示')+'</span><span class="bx-ht">'+zyHTML(it.hint)+'</span>'+bxSay('bx-say-h','聽提示')+'</div>' : '')+
     (shown ? '<div class="bx-ans"><span class="bx-al">'+zyHTML('答案')+'</span>'+(it.ansImg ? pic(it.ansImg,'bx-apic') : '')+(it.ans ? '<span class="bx-at">'+zyHTML(it.ans)+'</span>' : '')+(boxAnsText(it) ? bxSay('bx-say-a','聽答案') : '')+'</div>' : '')+
     '<div class="bx-fb" id="bx-fb" aria-live="polite"></div>'+
     '<div class="row-actions bx-acts">'+acts+'</div></div></div>';
@@ -5789,7 +5803,7 @@ function namePopHTML(){
 function popFocus(sel){ const p = document.getElementById('bx-pop'); if(!p) return; const b = p.querySelector(sel || '.bx-acts .btn.primary') || p.querySelector('.btn'); if(b) try{ b.focus({preventScroll:true}); }catch(e){} }
 function openCard(i){
   if(!play || play.game !== 'box') return;
-  play.cur = i; play.ans = false; play.review = play.done.has(i);
+  play.cur = i; play.ans = false; play.hint = false; play.review = play.done.has(i);
   const old = document.getElementById('bx-pop'); if(old) old.remove();
   app.insertAdjacentHTML('beforeend', boxPopHTML());
   popFocus();
@@ -5807,38 +5821,48 @@ function tapBox(i){
   play.spin = true;
   setTimeout(() => { if(!play || play.game !== 'box') return; play.spin = false; openCard(i); }, 520);
 }
+function boxHint(){
+  if(!play || play.cur < 0 || play.spin) return;
+  const it = play.qs[play.cur]; if(!it.hint) return;
+  play.hint = true;
+  const p = document.getElementById('bx-pop'); if(p) p.outerHTML = boxPopHTML();
+  popFocus('.bx-acts .btn');
+  if(canSpeak()) speak(['提示：'+plain(it.hint)], null);
+}
 function boxShow(){
-  if(!play || play.cur < 0) return;
+  if(!play || play.cur < 0 || play.spin) return;
   const it = play.qs[play.cur]; play.ans = true;
   const p = document.getElementById('bx-pop'); if(p) p.outerHTML = boxPopHTML();
   popFocus();
   const a = boxAnsText(it);
   if(a && canSpeak()) speak(['答案是'+a+'。'], null);
 }
-function boxRight(){
+function boxRight(quiet){
   if(!play || play.cur < 0) return;
   if(play.review){ boxClose(); return; }
   const i = play.cur, it = play.qs[i], has = !!(it.ans || it.ansImg), seen = play.ans;
   play.done.add(i);
-  play.log.push({q: plain(it.text) || '第 '+(i+1)+' 張', tries:1, level: seen ? 3 : 0});
+  // 紀錄：自己答出來＝0，看了提示＝1，看了答案＝3
+  play.log.push({q: plain(it.text) || '第 '+(i+1)+' 張', tries:1, level: seen ? 3 : play.hint ? 1 : 0});
   if(play.who) play.who = '';
   const p = document.getElementById('bx-pop');
-  if(seen){ play.cur = -1; renderBox(); boxFocus(); return; }
+  if(quiet){ play.cur = -1; renderBox(); boxFocus(); return; }
   const msg = has ? '答對了！你好棒！' : '說得很好！';
   const fb = document.getElementById('bx-fb');
   if(fb) fb.innerHTML = '<span class="bubble good">'+I.check+'<span class="msg">'+zyHTML(msg)+'</span></span>';
   if(p) p.querySelectorAll('.bx-acts .btn, .bx-x').forEach(b => b.setAttribute('aria-disabled','true'));
-  speak(msg); chime();
-  const card = p && p.querySelector('.bx-card'); if(card) burst(card);
+  // 慶祝：彩帶動畫＋慶祝音效（音效跟著「答對音效」設定）
+  speak(msg); fanfare(); confetti();
+  const card = p && p.querySelector('.bx-card'); if(card){ card.classList.add('bx-yay'); burst(card); }
   play.spin = true;
-  setTimeout(() => { if(!play || play.game !== 'box') return; play.spin = false; play.cur = -1; renderBox(); boxFocus(); }, reduced() ? 900 : 1700);
+  setTimeout(() => { if(!play || play.game !== 'box') return; play.spin = false; play.cur = -1; renderBox(); boxFocus(); }, reduced() ? 1000 : 2200);
 }
 function boxClose(){
   if(!play || play.game !== 'box' || play.spin) return;
   if(play.namePop >= 0){ play.namePop = -1; renderBox(); boxFocus(); return; }
   if(play.cur < 0) return;
   // 看過答案就算完成；還沒看答案就「放回去」，盒子關起來，轉盤也還會轉到它
-  if(play.ans && !play.review){ boxRight(); return; }
+  if(play.ans && !play.review){ boxRight(true); return; }
   play.cur = -1; stopSpeech(); renderBox(); boxFocus();
 }
 // 轉盤：轉的時候有輕輕的「喀喀」聲（答對音效關掉時不播放），慢慢停在一格
@@ -6635,13 +6659,14 @@ function sceneEdHTML(set){
     '<div class="cnwarn">'+sceneWarnHTML(set)+'</div></section>';
 }
 // 老師專區：開箱卡片
-const newBoxItem = () => ({id:uid(), text:'', image:'', answer:'', answerImage:''});
+const newBoxItem = () => ({id:uid(), text:'', image:'', hint:'', answer:'', answerImage:''});
 function boxRowHTML(it, k){
   return '<div class="b-row" data-ii="'+k+'">'+
     '<div class="w-top"><span class="le-n" aria-hidden="true">'+(k+1)+'</span>'+
       '<input type="text" id="bt-'+it.id+'" data-f="btext" data-ii="'+k+'" value="'+esc(it.text)+'" placeholder="例如：你最喜歡吃什麼？為什麼？" aria-label="第 '+(k+1)+' 張卡片的題目">'+
       '<button class="btn small" data-act="b-del" data-ii="'+k+'" aria-label="刪除第 '+(k+1)+' 張卡片">'+I.x+'</button></div>'+
     '<div class="field"><span>卡片圖示 <small>（選填）</small></span>'+imgFieldHTML(it.image, k, -1, 'box')+'</div>'+
+    '<label class="field"><span>提示 <small>（選填，按「提示」才會出現並朗讀，例如一點線索或句子的開頭）</small></span><input type="text" id="bh-'+it.id+'" data-f="bhint" data-ii="'+k+'" value="'+esc(it.hint||'')+'" placeholder="例如：可以這樣說：「我最喜歡吃……，因為……」"></label>'+
     '<label class="field"><span>參考答案 <small>（選填，按「看答案」才會出現並朗讀；說說看的題目可以寫一句示範的說法）</small></span><input type="text" id="ba-'+it.id+'" data-f="bans" data-ii="'+k+'" value="'+esc(it.answer||'')+'" placeholder="例如：我最喜歡吃水餃，因為很好吃。"></label>'+
     '<div class="field"><span>答案圖示 <small>（選填，和答案一起出現）</small></span>'+imgFieldHTML(it.answerImage, k, -1, 'boxa')+'</div></div>';
 }
@@ -7441,7 +7466,7 @@ function importHTML(){
       '<div class="tbl-wrap"><table><thead><tr><th>列</th><th>狀態</th><th>題目</th><th>正確答案</th><th>錯誤選項</th><th>提示</th></tr></thead><tbody>'+
       imp.rows.map(r => '<tr><td>'+r.line+'</td><td class="st '+(r.issues.length?'bad':'ok')+'">'+(r.issues.length?esc(r.issues.join('、')):'可匯入')+'</td>'+
         (r.st ? '<td>'+(r.scene ? '情境：' : '下一步：')+esc(((r.st.image && !/^data:/.test(r.st.image)) ? r.st.image+' ' : '')+plain(r.st.text))+'</td><td>'+r.st.opts.filter(x => x.ok).map(x => esc((x.image||'')+' '+plain(x.text))).join('')+'</td><td>'+r.st.opts.filter(x => !x.ok).map(x => esc((x.image||'')+' '+plain(x.text))).join('、')+'</td><td>'+(r.scene ? '（情境選擇）' : r.stepNo ? '（情境選擇的第 '+r.stepNo+' 步）' : '（情境選擇的下一步）')+'</td></tr>' :
-        r.box ? '<td>'+esc((r.box.image||'')+' '+plain(r.box.text))+'</td><td>'+esc(((r.box.answerImage||'')+' '+plain(r.box.answer||'')).trim() || '（沒有參考答案）')+'</td><td>（開箱卡片）</td><td></td></tr>' :
+        r.box ? '<td>'+esc((r.box.image||'')+' '+plain(r.box.text))+'</td><td>'+esc(((r.box.answerImage||'')+' '+plain(r.box.answer||'')).trim() || '（沒有參考答案）')+'</td><td>（開箱卡片）</td><td>'+esc(plain(r.box.hint||''))+'</td></tr>' :
         r.sent ? '<td>'+esc((r.sent.image||'')+' '+sentCards(r.sent).map(c => plain(c.w)).join('／'))+'</td><td>'+(r.sent.blank ? '填空：'+esc(r.sent.blank) : '句子重組')+'</td><td>'+esc((r.sent.wrongs||[]).join('、'))+'</td><td>'+esc(plain(r.sent.hint))+'</td></tr>' :
         r.spell ? '<td>'+esc(((r.spell.length === 1 && r.spell[0].image && !/^data:/.test(r.spell[0].image)) ? r.spell[0].image+' ' : '')+r.spell.map(it => plain(it.text)).join('、'))+'</td><td>（拼字母／拼注音）</td><td>'+esc(r.note.filter(x => x.startsWith('拼字')).join(''))+'</td><td>'+esc(r.spell.length === 1 ? plain(r.spell[0].hint) : '')+'</td></tr>' :
         r.trace ? '<td>'+esc(((r.trace.length === 1 && r.trace[0].image && !/^data:/.test(r.trace[0].image)) ? r.trace[0].image+' ' : '')+r.trace.map(it => trShow(it.text)).join('、'))+'</td><td>（描字）</td><td>'+esc(r.note.filter(x => x.startsWith('描字')).join(''))+'</td><td></td></tr>' :
@@ -7487,7 +7512,7 @@ function tplHelpModal(){
     '<li><b>分類放放看</b>在「類別」欄填類別名稱（例如：廚餘），這一列就是一張分類卡片，「題目」欄寫卡片文字、「題目圖片」欄放卡片圖示，其他欄留空。同一個題庫的類別要有 2 到 3 個；「類別圖片」選填，同一個類別填一次就好。</li>'+
     '<li><b>圖解標示</b>在「標示圖」欄填圖的名稱（例如：植物），這一列就是圖上的一個名稱，「題目」欄寫名稱（例如：花）。同一張圖的名稱，「標示圖」要填一樣。「標示位置」選填，寫「左右,上下」的百分比（例如 50,20 是正中間偏上），留空的話，匯入後在題庫裡點圖放好就可以。標示圖填「植物」「昆蟲」「臉」「房子」「家」「教室」會自動用網站內建的底圖；其他名稱請匯入後再上傳照片。</li>'+
     '<li><b>找不同</b>在「找不同圖」欄填圖的名稱（例如：廚房），這一列就是圖上要找的一個地方，「題目」欄寫名稱（例如：刀子放在桌子邊邊），「題目圖片」放要畫在圖上的表情符號（照片裡本來就有的東西可以留空），「提示」寫找到後要說的話。「找不同位置」寫「左右,上下」的百分比，可以留空，匯入後點圖放好。想做左右兩張圖的找不同，在「右圖改成」填「不見」「變顏色」「翻轉」，或填一個表情符號（右邊的圖換成它）；填「不用找」或「一樣」是干擾物或兩邊一樣的裝飾。圖名稱填「'+Object.values(SCENES).map(x => x.title).join('」「')+'」會自動用網站內建的情境圖；其他名稱請匯入後再上傳照片。</li>'+
-    '<li><b>開箱與轉盤</b>在「開箱卡」欄寫不用看選項、可以直接用說的回答的題目（例如說說看、猜謎），這一列就是一張開箱卡片，「題目」欄留空。「參考答案」選填，老師按「看答案」時才會出現；「題目圖片」放卡片圖示，「正確答案圖片」放答案圖示，都選填。</li>'+
+    '<li><b>開箱與轉盤</b>在「開箱卡」欄寫不用看選項、可以直接用說的回答的題目（例如說說看、猜謎），這一列就是一張開箱卡片，「題目」欄留空。「提示」選填，老師按「提示」時才會出現；「參考答案」選填，老師按「看答案」時才會出現；「題目圖片」放卡片圖示，「正確答案圖片」放答案圖示，都選填。</li>'+
     '<li><b>聽音找圖</b>一般選擇題就能玩（正確答案和錯誤選項都要有圖片），會唸題目。想唸別的話（例如英文單字只唸 apple），填「聽音內容」。想播放網站內建的聲音，在「內建聲音」填聲音名稱（'+SFX.map(x => x[1].replace(/（.*?）/,'')).join('、')+'），這時「題目」可以留空，這一題只會出現在聽音找圖。錄音檔請匯入後再到題庫裡上傳。</li>'+
     '<li><b>情境選擇</b>在「情境」欄寫一段生活情境（例如：同學沒有問你，就拿走你的橡皮擦。），這一列就是一個情境，「正確答案」寫好的做法，「錯誤選項1」到「錯誤選項3」寫其他做法。「正確說明」「錯誤說明1」到「錯誤說明3」寫選了以後會發生什麼事，學生選了會顯示並朗讀。「題目」欄可以寫問題，空白時會問「你會怎麼做？」。情境有好幾步時，下一列改填「下一步」欄（例如：同學說：「等一下，這一局玩完就換你。」），就會接在上一個情境後面，一個情境最多 '+SCENE_STEPS+' 步。</li>'+
     '<li><b>描字</b>在「描字」欄填要描的字，一格可以放好幾個，用「、」分開（例如：大、小、人），每一個會變成一題，其他欄留空。可以是國字、注音（ㄅ）、英文字母或單字（A、apple）、數字（5），運筆線條用括號寫（例如〔圓圈〕〔波浪線〕，可用：'+TR_LINES.map(l => l[0]).join('、')+'）。一格只填一個字詞時，「題目圖片」可以放一個表情符號當圖示。</li>'+
@@ -7552,7 +7577,7 @@ function rowsToImport(rows, source){
     }
     const bline = get(r,'開箱卡');
     if(bline){
-      const B = {id:uid(), text:bline, image:img(get(r,'題目圖片')), answer:get(r,'參考答案'), answerImage:img(get(r,'正確答案圖片'))};
+      const B = {id:uid(), text:bline, image:img(get(r,'題目圖片')), hint:get(r,'提示'), answer:get(r,'參考答案'), answerImage:img(get(r,'正確答案圖片'))};
       out.push({line:i+1, box:B, issues:[], note:issues.filter(x => x.startsWith('網址'))});
       continue;
     }
@@ -7868,10 +7893,12 @@ app.addEventListener('click', e => {
     case 'w-card': tapW(+b.dataset.i); break;
     case 'bx-open': tapBox(+b.dataset.i); break;
     case 'bx-spin': boxSpin(); break;
+    case 'bx-hint': boxHint(); break;
     case 'bx-show': boxShow(); break;
     case 'bx-right': if(!play.spin) boxRight(); break;
     case 'bx-close': boxClose(); break;
     case 'bx-say-q': { const it = play && play.qs[play.cur]; if(it) speak(plain(it.text), null); break; }
+    case 'bx-say-h': { const it = play && play.qs[play.cur]; if(it && it.hint) speak(plain(it.hint), null); break; }
     case 'bx-say-a': { const it = play && play.qs[play.cur]; if(it) speak(boxAnsText(it), null); break; }
     case 'bx-say-n': { const nm = boxNames()[play.namePop]; if(nm) speak(nm, null); break; }
     case 'bx-mode': if(!play.spin && play.mode !== b.dataset.v){ play.mode = b.dataset.v; store.settings.boxMode = play.mode; save(); play.sayNow = true; renderBox(); } break;
@@ -8103,6 +8130,7 @@ app.addEventListener('input', e => {
   else if(f==='pzhint' && set && set.spell){ const it = set.spell.items[+t.dataset.ii]; if(it){ it.hint = t.value; saveSoon(); } }
   else if(f==='trsay' && set && set.trace){ const it = set.trace.items[+t.dataset.ii]; if(it){ it.say = t.value; saveSoon(); } }
   else if(f==='btext' && set && set.box){ const it = set.box.items[+t.dataset.ii]; if(it){ it.text = t.value; saveSoon(); refreshBoxWarn(); } }
+  else if(f==='bhint' && set && set.box){ const it = set.box.items[+t.dataset.ii]; if(it){ it.hint = t.value; saveSoon(); } }
   else if(f==='bans' && set && set.box){ const it = set.box.items[+t.dataset.ii]; if(it){ it.answer = t.value; saveSoon(); } }
   else if(f==='whint' && set && set.sent){ const it = set.sent.items[+t.dataset.ii]; if(it){ it.hint = t.value; saveSoon(); } }
   else if(f==='sitext' && set && set.sort){ set.sort.items[+t.dataset.ii].text = t.value; saveSoon(); refreshSortWarn(); }

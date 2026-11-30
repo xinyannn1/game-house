@@ -618,7 +618,13 @@ function saveShare(id){
 /* 題庫廣場／別人分享給我／檢舉審核 */
 let hub = {tab: 'plaza', items: [], kw: '', subj: '', grade: '', open: {}};
 function openHub(tab){
-  if(!db){ const g = GH(); if(g) g.setStatus(configured ? '正在連線雲端，請稍等幾秒再按一次。' : '題庫廣場還沒設定。', true); return; }
+  if(!db){
+    const t = !configured ? '題庫廣場還沒設定。' : state === 'error' ? '現在連不上雲端，請確認網路後再試一次。' : '正在連線雲端，請稍等幾秒再按一次。';
+    const g = GH(); if(g) g.setStatus(t, true);
+    // 首頁沒有儲存狀態列，改用小視窗告訴老師
+    openCloudModal('<h2>題庫廣場</h2><p>' + esc(t) + '</p><div class="row-actions"><button class="btn primary" data-cloud="close">知道了</button></div>');
+    return;
+  }
   if(!user && tab !== 'plaza') tab = 'plaza';
   if((tab === 'admin' || tab === 'admins') && !isAdmin) tab = 'plaza';
   hub.tab = tab; hub.items = []; hub.open = {}; hub.loading = true; hub.err = ''; hub.flash = null;
