@@ -20,13 +20,17 @@ service cloud.firestore {
 
     // 分享出去的題庫（編號＝老師編號_題庫編號）
     match /shared/{id} {
-      // 公開且沒被隱藏的題庫：不用登入也能看（學生的平板也能到題庫廣場挑題庫）
-      allow read: if (resource != null && resource.data.visibility == 'public' && resource.data.hidden == false)
+      // 讀一份：公開或「學生連結」且沒被隱藏的題庫，不用登入也能看（學生的平板掃 QR code 直接玩）
+      allow get: if (resource != null && resource.data.hidden == false
+          && (resource.data.visibility == 'public' || resource.data.get('link', false) == true))
         || signedIn() && (
         resource == null
         || resource.data.ownerUid == me()
         || isAdmin()
         || (resource.data.hidden == false && exists(/databases/$(database)/documents/shareTo/$(myEmail())/items/$(id))));
+      // 列出很多份（題庫廣場、管理者審核、自己的分享）：學生連結的題庫不會出現在廣場
+      allow list: if (resource.data.visibility == 'public' && resource.data.hidden == false)
+        || signedIn() && (resource.data.ownerUid == me() || isAdmin());
       allow create: if signedIn() && request.resource.data.ownerUid == me()
         && id == me() + '_' + request.resource.data.setId
         && request.resource.data.hidden == false && request.resource.data.reports == 0
@@ -45,6 +49,27 @@ service cloud.firestore {
         // 管理者審核
         || isAdmin());
       allow delete: if signedIn() && (resource.data.ownerUid == me() || isAdmin());
+    }
+
+    // 共編題庫：作者加上最多 20 位老師（用 Gmail）一起編輯同一份題庫
+    match /collab/{cid} {
+      function member() { return resource.data.ownerUid == me() || (verified() && myEmail() in resource.data.editors); }
+      allow get: if signedIn() && (resource == null || member());
+      allow list: if signedIn() && member();
+      allow create: if signedIn() && request.resource.data.ownerUid == me() && cid.matches(me() + '_.+')
+        && request.resource.data.editors is list && request.resource.data.editors.size() <= 20;
+      allow update: if signedIn() && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.editors is list && request.resource.data.editors.size() <= 20 && (
+        // 作者：什麼都能改
+        resource.data.ownerUid == me()
+        // 共編老師：改題庫內容，不能改作者和名單
+        || (verified() && myEmail() in resource.data.editors
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerUid', 'ownerName', 'editors']))
+        // 共編老師：退出共編（只能把自己從名單拿掉）
+        || (verified() && myEmail() in resource.data.editors
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['editors', 'updatedAt'])
+          && request.resource.data.editors == resource.data.editors.removeAll([myEmail()])));
+      allow delete: if signedIn() && resource.data.ownerUid == me();
     }
 
     // 分享給指定老師的通知（依對方的 Gmail 分資料夾）

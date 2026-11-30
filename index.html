@@ -217,6 +217,44 @@ button{cursor:pointer}
 .subj-tile:hover,.subj-tile:focus-visible{border-color:var(--primary);background:var(--primary-soft)}
 .subj-tile .st-name{font-family:var(--font-q);font-weight:700;font-size:calc(clamp(28px,3.4vmin,36px) * var(--scale))}
 .subj-tile .st-n{color:var(--muted);font-weight:700}
+.stu-sec,.rep-sec,.rec-sec{display:flex;flex-direction:column;gap:12px;margin-bottom:28px}
+.stu-add{display:flex;gap:10px;flex-wrap:wrap}.stu-add input{flex:1 1 200px;max-width:320px}
+.stu-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px}
+.stu-list li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:2px solid var(--line);border-radius:16px;background:var(--surface)}
+.stu-list input{flex:1;min-width:0}
+.stu-face{font-size:30px;width:52px;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--surface-2);flex:none}
+.who-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;max-height:60vh;overflow:auto;padding:2px}
+.who-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;min-height:120px;border-radius:20px;border:3px solid var(--line);background:var(--surface)}
+.who-btn.last{border-color:var(--primary);background:var(--primary-soft)}
+.who-face{font-size:48px;line-height:1}.who-name{font-weight:700;font-size:calc(20px * var(--scale))}
+.rep-bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.rep-bar label{display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap}
+.rep-bar select{min-height:48px;padding:0 12px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.rep-sec h2 small{font-size:.6em;color:var(--muted);font-weight:700;margin-left:.4em}
+.rep-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.rep-tile{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:16px;border:2px solid var(--line);background:var(--surface)}
+.rep-tile span{color:var(--muted);font-weight:700;font-size:15px}.rep-tile b{font-size:26px;color:var(--ink);white-space:nowrap}
+.trend{margin:0;padding:12px 16px;border:2px solid var(--line);border-radius:16px;background:var(--surface)}
+.trend figcaption{color:var(--muted);font-weight:700;margin-bottom:6px}
+.trend svg{width:100%;max-width:720px;height:auto;display:block}
+.tr-grid{stroke:var(--line);stroke-width:1}.tr-ax{fill:var(--muted);font-size:13px}
+.tr-line{fill:none;stroke:var(--primary);stroke-width:2;stroke-linejoin:round}
+.tr-pt circle{fill:var(--primary);stroke:var(--surface);stroke-width:2}.tr-pt .tr-hit{fill:transparent;stroke:none}
+.tr-pt:hover circle:first-child,.tr-pt:focus circle:first-child{r:7}
+.rec-sec .row-actions select{width:auto;flex:0 1 220px;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+@media print{
+  body.print-rep .screen.teacher > :not(main), body.print-rep main.panel > :not(#rep-print), body.print-rep .rep-bar{display:none !important}
+  body.print-rep{background:#fff}
+}
+.screen.kiosk{min-height:100dvh;justify-content:flex-start}
+.kiosk-card{margin:auto;width:min(100%,640px);display:flex;flex-direction:column;align-items:center;gap:20px;padding:36px 28px;border-radius:28px;border:3px solid var(--line);background:var(--surface);text-align:center}
+.kiosk-name{font-family:var(--font-q);font-size:calc(clamp(32px,5vmin,48px) * var(--scale));margin:0}
+.kiosk-game{display:flex;align-items:center;gap:12px;font-weight:700;font-size:calc(24px * var(--scale))}
+.kiosk-game .g-ico{width:64px;height:64px;display:grid}.kiosk-game .g-ico svg{width:100%;height:100%}
+.kiosk-go{min-width:min(100%,320px);min-height:88px;font-size:calc(30px * var(--scale));gap:12px}
+.kiosk-wait{font-size:calc(24px * var(--scale));color:var(--muted);margin:0}
+.kiosk-foot{display:flex;justify-content:center;padding-bottom:12px}.kiosk-foot .btn{color:var(--muted)}
+.collab-chip{display:inline-block;padding:0 10px;border-radius:999px;border:2px solid var(--primary);color:var(--primary);font-weight:700;font-size:calc(14px * var(--scale));vertical-align:middle}
 .demo-h{margin:20px 0 4px;font-size:calc(22px * var(--scale))}
 
 /* 遊戲畫面 */
@@ -1391,6 +1429,16 @@ button.sp-slot{cursor:pointer}
 /* 題庫共享視窗 */
 .cloud-modal{width:min(100%,620px);max-height:calc(100dvh - 48px);overflow-y:auto;color:var(--ink)}
 .cloud-modal.wide{width:min(100%,960px)}
+.kid-games{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0}
+.kid-games legend{margin-bottom:8px}
+.kid-g{display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 14px 4px 6px;border-radius:14px;border:2px solid var(--line);background:var(--surface);font-weight:700;color:var(--ink)}
+.kid-g[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-soft)}
+.kid-ico{width:40px;height:40px;display:grid}.kid-ico svg{width:100%;height:100%}
+.kid-out{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.kid-qr{width:min(100%,260px);aspect-ratio:1;background:#fff;border-radius:12px;padding:8px;border:2px solid var(--line);flex:none}
+.kid-qr svg{width:100%;height:100%;display:block}
+.kid-side{flex:1 1 260px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.kid-side input{width:100%;min-height:48px;padding:0 12px;border:2px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font-size:15px}
 .cloud-modal h3{margin:0;font-size:calc(21px * var(--scale));overflow-wrap:anywhere}
 .cloud-modal label,.cloud-modal legend{font-weight:700;font-size:calc(18px * var(--scale))}
 .cloud-modal textarea,.cloud-modal input[type=search],.cloud-modal select{width:100%;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:calc(18px * var(--scale))}
@@ -1513,7 +1561,7 @@ const qq = (text,image,hint,options,pair) => ({id:uid(),text,image:image||'',hin
 // 是非題：tf 是正確答案（true＝對）；options 留著，切回選擇題時不會遺失
 const qtf = (text,image,hint,ans) => ({id:uid(),kind:'tf',text,image:image||'',hint:hint||'',tf:!!ans,options:[o('','',1),o('',''),o('','')]});
 const isTF = q => q.kind === 'tf';
-function defaultSettings(){ return {size:'L',autoRead:true,hintRead:true,useRec:true,rate:'normal',sound:true,reduce:false,shuffle:true,matchN:'4',sortN:'4',memN:'grow',memPeek:'manual',memKind:'pair',labelN:'5',sentMode:'auto',sentFirst:'auto',boxN:'12',boxMode:'box',students:'',homeLayout:'split',gate:'hold',gatePin:'',optSpeak:true,zhuyin:true,theme:'auto',voice:'claude',cVoice:'buttery',dVoice:'female',fSubj:'全部',fBand:'全部',fTag:'全部',game:'pick'}; }
+function defaultSettings(){ return {size:'L',autoRead:true,hintRead:true,useRec:true,rate:'normal',sound:true,reduce:false,shuffle:true,matchN:'4',sortN:'4',optN:'all',memN:'grow',memPeek:'manual',memKind:'pair',labelN:'5',sentMode:'auto',sentFirst:'auto',boxN:'12',boxMode:'box',students:'',homeLayout:'split',gate:'hold',gatePin:'',optSpeak:true,zhuyin:true,theme:'auto',voice:'claude',cVoice:'buttery',dVoice:'female',fSubj:'全部',fBand:'全部',fTag:'全部',game:'pick'}; }
 function sampleSets(){
   return [
     {id:uid(),name:'校園生活好習慣',subject:'社會',grade:'低年級',sample:true,questions:[
@@ -2149,6 +2197,7 @@ function load(){
   // 範例題庫「校園生活好習慣」歸到社會
   store.sets.forEach(x => { if(x.sample && x.name === '校園生活好習慣' && x.subject !== '社會') x.subject = '社會'; });
   store.records = Array.isArray(store.records) ? store.records : [];
+  store.students = Array.isArray(store.students) ? store.students : [];
   pruneTrash();
   store.sets.forEach(x => { if(x.tags !== undefined) x.tags = Array.isArray(x.tags) ? [...new Set(x.tags.map(normTag).filter(Boolean))].slice(0, TAG_MAX) : []; });
   // 年級只留低／中／高年級與不分年級，舊題庫自動對應
@@ -2221,7 +2270,57 @@ let saveTimer = null;
 function saveSoon(){ setStatus('儲存中…'); clearTimeout(saveTimer); saveTimer = setTimeout(save, 500); }
 function setStatus(msg, warn){ const el = document.getElementById('save-status'); if(el){ el.textContent = msg; el.classList.toggle('warn', !!warn); } }
 
-const getSet = id => store.sets.find(s => s.id === id) || (demoCache || []).find(s => s.id === id);
+const getSet = id => store.sets.find(s => s.id === id) || (demoCache || []).find(s => s.id === id) || (ui.kiosk && ui.kiosk.set && ui.kiosk.set.id === id ? ui.kiosk.set : null);
+/* 學生連結（?play=分享編號&g=遊戲）：學生的平板打開就直接進入這份題庫，看不到老師專區
+   題庫由 cloud.js 從雲端讀進來（不用登入），也會存一份在這台裝置，沒網路時還能玩 */
+const KIOSK_KEY = id => 'gamehouse-link-' + id;
+function kioskInit(){
+  let q; try{ q = new URLSearchParams(location.search); }catch(e){ return; }
+  const id = q.get('play'); if(!id || !/^[\w-]{3,200}$/.test(id)) return;
+  const game = q.get('g') || 'random';
+  ui.kiosk = {id, game: game === 'random' || GAMES.some(g => g[0] === game) ? game : 'random', set: null, state: 'loading'};
+  try{ const c = JSON.parse(localStorage.getItem(KIOSK_KEY(id)) || 'null'); if(c && c.set){ ui.kiosk.set = c.set; ui.kiosk.state = 'ok'; } }catch(e){}
+  ui.screen = 'kiosk';
+}
+// cloud.js 讀到雲端的題庫後呼叫；set 為 null 表示讀不到
+function kioskLoaded(set, why){
+  const k = ui.kiosk; if(!k) return;
+  if(set){
+    set.id = 'link-' + k.id; delete set.share;
+    k.set = set; k.state = 'ok';
+    try{ localStorage.setItem(KIOSK_KEY(k.id), JSON.stringify({set, at: Date.now()})); }catch(e){}
+  } else if(!k.set) k.state = why || 'gone';
+  if(ui.screen === 'kiosk') render();
+}
+function kioskGames(set){ return set ? GAMES.map(g => g[0]).filter(g => gameOK(set, g)) : []; }
+function kioskStart(){
+  const k = ui.kiosk; if(!k || !k.set) return;
+  let g = k.game;
+  if(g === 'random' || !gameOK(k.set, g)){ const gs = randomGames(k.set); if(!gs.length) return; g = gs[Math.floor(Math.random() * gs.length)]; }
+  ui.playStu = null; startPlayNow(k.set.id, g);
+}
+function kioskExit(){
+  ui.kiosk = null;
+  try{ history.replaceState(null, '', location.pathname); }catch(e){}
+  go('home');
+}
+function renderKiosk(){
+  const k = ui.kiosk || {}, set = k.set;
+  const body = set ? (() => {
+      const rnd = k.game === 'random' || !gameOK(set, k.game);
+      return '<div class="kiosk-card"><span class="chip subj-'+subjKey(set.subject)+'">'+esc(set.subject || '')+'</span>'+
+        '<h2 class="kiosk-name">'+zyHTML(set.name || '')+'</h2>'+
+        '<div class="kiosk-game"><span class="g-ico">'+(rnd ? DICE_ICON : gameSvg(k.game))+'</span><span>'+(rnd ? '隨機遊戲' : gameName(k.game))+'</span></div>'+
+        '<button class="btn big primary kiosk-go" data-act="kiosk-go">開始玩'+I.next+'</button></div>';
+    })() : k.state === 'loading' ? '<div class="kiosk-card"><p class="kiosk-wait" role="status">正在打開題庫…</p></div>'
+    : '<div class="kiosk-card"><p class="kiosk-wait" role="status">'+(k.state === 'offline' ? '目前沒有網路，連上網路後再打開一次。' : '找不到這份題庫，可能已經停止分享。請老師重新產生連結。')+'</p></div>';
+  app.innerHTML = '<div class="screen kiosk">'+
+    '<header class="topbar"><div class="brand">'+LOGO+'<h1>學習遊戲屋</h1></div>'+
+    '<div class="top-actions">'+(fsSupported()?'<button class="btn ghost" data-act="fullscreen" aria-label="'+(fsEl()?'離開全螢幕':'全螢幕')+'">'+I.full+'<span class="fs-t">'+(fsEl()?'離開全螢幕':'全螢幕')+'</span></button>':'')+'</div></header>'+
+    body+
+    '<div class="kiosk-foot"><button class="btn small ghost" data-act="kiosk-exit">老師：離開學生模式</button></div></div>';
+  const g = app.querySelector('.kiosk-go'); if(g) try{ g.focus({preventScroll:true}); }catch(e){}
+}
 // 試玩範例：新裝置還沒有任何題庫時，首頁先放幾份內建範例可以直接玩（不放進「我的題庫」、不用網路）
 let demoCache = null;
 function demoSets(){
@@ -2824,6 +2923,7 @@ function render(){
   if(ui.screen==='home') renderHome();
   else if(ui.screen==='play') renderPlay();
   else if(ui.screen==='end') renderEnd();
+  else if(ui.screen==='kiosk') renderKiosk();
   else renderTeacher();
 }
 function go(screen){ recStop(); memClear(); boxStop(); stopSpeech(); document.querySelectorAll('.celebrate').forEach(n => n.remove()); ui.screen = screen; render(); window.scrollTo(0,0); }
@@ -2998,8 +3098,26 @@ function startListen(set){
 }
 function newListenQ(){
   const q = play.qs[play.idx];
-  play.opts = store.settings.shuffle ? shuffle(q.options) : q.options.slice();
+  const opts = trimOpts(q.options.slice());
+  play.opts = store.settings.shuffle ? shuffle(opts) : opts;
   play.wrong = new Set(); play.faded = new Set(); play.solved = false; play.level = 0; play.reveal = false;
+}
+/* 選項數與難度階梯（圖卡選選看、聽音找圖）
+   optN：'all' 用全部選項；'2'～'4' 固定張數；'ladder' 從 2 張開始，連續 2 題一次答對就多 1 張（最多 4 張），需要示範或答錯兩次就少 1 張 */
+const LADDER_MIN = 2, LADDER_MAX = 4;
+function trimOpts(opts){
+  const m = String(store.settings.optN || 'all');
+  if(m === 'all') return opts;
+  const n = m === 'ladder' ? (play.optLv || LADDER_MIN) : (+m || opts.length);
+  const right = opts.filter(x => x.correct);
+  if(!right.length || opts.length <= n) return opts;
+  const keep = new Set(right.concat(shuffle(opts.filter(x => !x.correct)).slice(0, Math.max(1, n - right.length))));
+  return opts.filter(x => keep.has(x));
+}
+function ladderStep(level){
+  if(String(store.settings.optN) !== 'ladder') return;
+  if(level === 0){ play.streak = (play.streak || 0) + 1; if(play.streak >= 2){ play.optLv = Math.min(LADDER_MAX, (play.optLv || LADDER_MIN) + 1); play.streak = 0; } }
+  else { play.streak = 0; if(level >= 2) play.optLv = Math.max(LADDER_MIN, (play.optLv || LADDER_MIN) - 1); }
 }
 function renderListen(){
   const q = play.qs[play.idx], n = play.opts.length, last = play.idx === play.qs.length-1;
@@ -3039,7 +3157,8 @@ function pickListen(i){
     feedback('good', I.check, word ? '答對了！是「'+word+'」。' : '答對了！');
     speak(word ? ['答對了！', word+'。'] : '答對了！');
     chime(); burst(el); fitPlay();
-    play.log.push({q: q.text || q.lword || (q.sfx ? '聲音：'+sfxName(q.sfx) : '聽音錄音')+(name ? '（'+name+'）' : ''), tries:play.wrong.size+1, level:play.level});
+    play.log.push({q: q.text || q.lword || (q.sfx ? '聲音：'+sfxName(q.sfx) : '聽音錄音')+(name ? '（'+name+'）' : ''), tries:play.wrong.size+1, level:play.level, n:play.opts.length});
+    ladderStep(play.level);
     const nb = document.getElementById('next-btn'); nb.setAttribute('aria-disabled','false');
     setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50);
     return;
@@ -3228,7 +3347,7 @@ function listenSamples(){
 }
 
 /* ---------- 遊戲 ---------- */
-function startPlay(id, game){
+function startPlayNow(id, game){
   const set = getSet(id); if(!set) return;
   game = game === 'tf' || game === 'match' || game === 'sort' || game === 'mem' || game === 'label' || game === 'sent' || game === 'box' || game === 'scene' || game === 'listen' || game === 'spot' || game === 'trace' || game === 'spell' ? game : 'pick';
   if(game === 'spell'){ startSpell(set); return; }
@@ -3270,7 +3389,7 @@ function newQuestion(){
   const q = play.qs[play.idx];
   play.wrong = new Set(); play.faded = new Set(); play.solved = false; play.level = 0; play.reveal = false;
   if(play.game === 'tf'){ play.opts = [{text:'對', v:true}, {text:'不對', v:false}]; return; }
-  const opts = q.options.filter(optFilled);
+  const opts = isTF(q) ? q.options.filter(optFilled) : trimOpts(q.options.filter(optFilled));
   play.opts = (store.settings.shuffle && !isTF(q)) ? shuffle(opts) : opts;
   play.wrong = new Set(); play.faded = new Set(); play.solved = false; play.level = 0; play.reveal = false;
 }
@@ -6057,7 +6176,8 @@ function pick(i){
     feedback('good', I.check, play.level===0 ? '答對了！你好棒！' : '答對了！');
     speak(play.level===0 ? '答對了！你好棒！' : '答對了！');
     chime(); burst(el);
-    play.log.push({q:play.qs[play.idx].text, tries:play.wrong.size+1, level:play.level});
+    play.log.push({q:play.qs[play.idx].text, tries:play.wrong.size+1, level:play.level, n:play.opts.length});
+    if(play.game === 'pick' && !isTF(play.qs[play.idx])) ladderStep(play.level);
     const nb = document.getElementById('next-btn'); nb.setAttribute('aria-disabled','false');
     setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50);
     return;
@@ -6103,8 +6223,10 @@ function nextQ(){
   else finish();
 }
 function finish(){
-  store.records.unshift({t:Date.now(), game:play.game, set:play.setName, items:play.log});
-  store.records = store.records.slice(0,100);
+  const rec = {t:Date.now(), game:play.game, set:play.setName, setId:play.setId, items:play.log};
+  if(ui.playStu) rec.sid = ui.playStu;
+  store.records.unshift(rec);
+  store.records = store.records.slice(0, RECS_MAX);
   save();
   play.sticker = STICKERS[Math.floor(Math.random()*STICKERS.length)];
   go('end');
@@ -6115,7 +6237,7 @@ function renderEnd(){
     '<div class="sticker" aria-hidden="true">'+play.sticker+'</div>'+
     '<h2>太棒了！</h2><p>'+(play.game === 'match' ? '你連好了 '+n+' 組' : play.game === 'mem' ? '你找到了 '+n+' 對' : play.game === 'sort' ? '你分好了 '+n+' 張卡片' : play.game === 'label' ? '你標好了 '+n+' 個名稱' : play.game === 'spot' ? '你找到了 '+n+' 個地方' : play.game === 'trace' ? '你寫好了 '+n+' 個字詞' : play.game === 'spell' ? '你拼好了 '+n+' 個字詞' : play.game === 'sent' ? '你完成了 '+n+' 個句子' : play.game === 'box' ? '你完成了 '+n+' 張卡片' : play.game === 'scene' ? '你完成了 '+n+' 個情境' : '你完成了 '+n+' 題')+'，得到一張貼紙。</p>'+
     '<div class="end-stars" aria-hidden="true">'+Array(n).fill(I.star).join('')+'</div>'+
-    '<div class="end-actions"><button class="btn big primary" data-act="again">再玩一次</button><button class="btn big secondary" data-act="home">選其他題庫</button></div></div>';
+    '<div class="end-actions"><button class="btn big primary" data-act="again">再玩一次</button><button class="btn big secondary" data-act="home">'+(ui.kiosk ? '回到開始' : '選其他題庫')+'</button></div></div>';
   fanfare();
   speak('太棒了！');
   confetti();
@@ -6154,7 +6276,7 @@ function confetti(){
 
 /* ---------- 老師專區 ---------- */
 function renderTeacher(){
-  const tabs = [['sets','題庫'],['import','匯入題目'],['settings','顯示設定'],['records','作答紀錄']];
+  const tabs = [['sets','題庫'],['import','匯入題目'],['settings','顯示設定'],['records','學生與紀錄']];
   let body = '';
   if(ui.tab==='sets') body = ui.editId && getSet(ui.editId) ? editorHTML(getSet(ui.editId)) : setListHTML();
   else if(ui.tab==='import') body = importHTML();
@@ -6262,7 +6384,7 @@ function refreshSetRows(){ const el = document.getElementById('t-list'); if(el) 
 function setRowHTML(s){
   {
     const n = s.questions.length, ok = playable(s).length, lonly = s.questions.filter(q => !String(q.text||'').trim() && listenItem(q)).length, ln2 = listenPool(s).length;
-    return '<div class="t-row"><div class="info"><span class="chip subj-'+subjKey(s.subject)+'">'+esc(s.subject)+'</span> <span class="name">'+esc(s.name)+'</span>'+
+    return '<div class="t-row"><div class="info"><span class="chip subj-'+subjKey(s.subject)+'">'+esc(s.subject)+'</span> <span class="name">'+esc(s.name)+'</span>'+(s.collab ? ' <span class="collab-chip">共編'+(s.collab.owner ? '' : '・'+esc(s.collab.ownerName || '其他老師'))+'</span>' : '')+
       '<div class="meta">'+esc(s.grade)+(n||!(s.sort||s.label||s.sent||s.box||s.scene||s.spot||s.trace||s.spell)?'・共 '+n+' 題'+(ok+lonly<n?'，其中 '+(n-ok-lonly)+' 題還沒填完，不會出現在遊戲裡':''):'')+(s.questions.some(hasListen)?'・聽音找圖 '+ln2+' 題'+(lonly?'（'+lonly+' 題只有聲音）':''):'')+(s.sort?'・分類卡片 '+sortable(s).length+' 張':'')+(s.label?'・標示 '+labelCount(s)+' 個':'')+(s.spot?'・找不同 '+spotCount(s)+' 處':'')+(s.trace?'・描字 '+traceItems(s).length+' 個':'')+(s.spell?'・拼字 '+spellItems(s).length+' 個':'')+(s.sent?'・句子 '+sentItems(s).length+' 句':'')+(s.box?'・開箱卡片 '+boxCards(s).length+' 張':'')+(s.scene?'・情境 '+sceneItems(s).length+' 個':'')+(s.sample?'・範例':'')+'</div>'+
       (setTags(s).length ? '<div class="row-tags">'+setTags(s).map(t => '<button class="tag" data-act="find" data-k="tag" data-v="'+esc(t)+'" aria-label="只看標籤「'+esc(t)+'」的題庫">#'+esc(t)+'</button>').join('')+'</div>' : '')+'</div>'+
       '<div class="acts"><button class="btn small primary" data-act="edit" data-id="'+s.id+'">編輯</button>'+
@@ -6289,7 +6411,9 @@ const TRASH_DAYS = 30, TRASH_MAX = 30;
 function toTrash(set){
   if(!set) return;
   store.trash = (store.trash || []).filter(x => x.set.id !== set.id);
-  store.trash.unshift({at: Date.now(), set: JSON.parse(JSON.stringify(set))});
+  const c = JSON.parse(JSON.stringify(set));
+  if(c.collab){ delete c.collab; c.id = uid(); c.name = (c.name || '題庫') + '（共編的備份）'; } // 共編題庫刪掉後，復原時變成自己的一份
+  store.trash.unshift({at: Date.now(), set: c});
   store.trash = store.trash.slice(0, TRASH_MAX);
 }
 function pruneTrash(){
@@ -6307,8 +6431,9 @@ function restoreTrash(id){
 // 登出時清除這台裝置的資料（共用電腦用）：題庫、紀錄、最近刪除、學生名單、老師錄音；顯示設定保留
 async function clearDevice(){
   const keep = {};
-  Object.keys(store).forEach(k => { if(k !== 'sets' && k !== 'records' && k !== 'trash' && k !== 'settings') keep[k] = store[k]; });
-  store = Object.assign(keep, {sets: [], records: [], trash: [], settings: Object.assign({}, store.settings, {students: ''})});
+  Object.keys(store).forEach(k => { if(k !== 'sets' && k !== 'records' && k !== 'trash' && k !== 'settings' && k !== 'students') keep[k] = store[k]; });
+  delete keep.students; delete keep.recDrop; delete keep.recClearedAt;
+  store = Object.assign(keep, {sets: [], records: [], trash: [], students: [], settings: Object.assign({}, store.settings, {students: ''})});
   ui.lastDel = null; ui.editId = null;
   try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){}
   try{ await AudioDB.clear(); }catch(e){}
@@ -6690,7 +6815,11 @@ function refreshWarn(qi){
 const GATE_MS = 2000, GATE_FORGOT_MS = 10000;
 const pinOK = () => /^\d{4,6}$/.test(String(store.settings.gatePin || ''));
 const gateNeeded = () => !ui.unlocked && store.settings.gate !== 'off';
-function enterTeacher(){ ui.unlocked = true; closeModal(); ui.screen = 'teacher'; render(); window.scrollTo(0,0); }
+function enterTeacher(){
+  closeModal();
+  if(ui.gateThen === 'kiosk-exit'){ ui.gateThen = null; kioskExit(); return; }
+  ui.unlocked = true; ui.screen = 'teacher'; render(); window.scrollTo(0,0);
+}
 function gateModal(){
   closeModal();
   const pin = store.settings.gate === 'pin' && pinOK();
@@ -6760,6 +6889,8 @@ function settingsHTML(){
     tg('sound','答對音效','答對時播放短短的叮咚聲。答錯時一律不播放聲音。')+
     tg('reduce','減少動態','關閉星星、搖晃與放大縮小的動畫。')+
     tg('shuffle','題目與選項隨機排列','關閉時依照老師輸入的順序出題。')+
+    '<div class="toggle"><div><div class="t">圖卡張數（圖卡選選看、聽音找圖）</div><div class="d">一題出現幾張圖卡。張數少比較容易。「難度階梯」從 2 張開始，連續 2 題一次答對就多 1 張（最多 4 張）；需要示範或答錯兩次就少 1 張。題目本身選項不夠時，就用全部選項。</div></div><div class="seg">'+
+      [['all','全部'],['2','2 張'],['3','3 張'],['4','4 張'],['ladder','難度階梯']].map(o => '<button data-act="set" data-k="optN" data-v="'+o[0]+'" aria-pressed="'+(String(s.optN||'all')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>'+
     '<div class="toggle"><div><div class="t">連連看每頁組數</div><div class="d">每一頁同時出現幾組卡片。組數少比較容易，建議剛開始用 3 組。</div></div><div class="seg">'+
       ['3','4','5'].map(v => '<button data-act="set" data-k="matchN" data-v="'+v+'" aria-pressed="'+(String(s.matchN||'4')===v)+'">'+v+' 組</button>').join('')+'</div></div>'+
     '<div class="toggle"><div><div class="t">分類每次出現幾張卡片</div><div class="d">「一次一張」最簡單，學生只要點類別；4 張或 6 張要先點卡片再點類別。</div></div><div class="seg">'+
@@ -6784,18 +6915,170 @@ function settingsHTML(){
     (canSpeak()?'<div class="row-actions"><button class="btn" data-act="test-voice" data-idle="試聽語音" aria-pressed="false">'+I.speaker+'試聽語音</button></div>':'<p class="note">這個瀏覽器不支援朗讀，聽題目按鈕不會顯示。</p>');
 }
 const LV = ['一次答對','看提示後答對','答錯兩次後答對','看示範後答對'];
+/* ---------- 學生名單、分開的作答紀錄與 IEP 報表 ---------- */
+// 訂閱方案預留：之後依老師帳號的方案決定是否開放 IEP 報表（目前全部開放）
+const PLAN = {iep: true};
+const RECS_MAX = 2000;
+const STU_EMOJI = ['🐶','🐱','🐰','🐻','🐼','🦁','🐯','🐸','🐵','🐧','🐢','🦊','🐨','🐷','🐮','🦄','🐳','🦖','🚗','🚀','⚽','🌟','🍎','🌈'];
+const students = () => (store.students || []).filter(x => !x.del);
+const stuById = id => (store.students || []).find(x => x.id === id);
+const stuName = id => { const x = stuById(id); return !id ? '未選學生' : !x ? '已刪除的學生' : x.del ? x.name + '（已刪除）' : x.name; };
+const stuFace = id => { const x = stuById(id); return x && !x.del ? (x.emoji || '🙂') : '👤'; };
+const fmtDate = t => { const d = new Date(t); return d.getFullYear()+'／'+(d.getMonth()+1)+'／'+d.getDate(); };
+const fmtTime = t => { const d = new Date(t); return fmtDate(t)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+const pct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '—';
+function addStudent(name){
+  name = String(name || '').trim().slice(0, 12); if(!name) return null;
+  store.students = store.students || [];
+  const used = new Set(students().map(x => x.emoji));
+  const x = {id: 'st' + uid(), name, emoji: STU_EMOJI.find(e => !used.has(e)) || STU_EMOJI[students().length % STU_EMOJI.length], at: Date.now()};
+  store.students.push(x); save(); return x;
+}
+// 刪除學生：名單留下刪除記號（同步到別台），他的作答紀錄一起刪除
+function delStudent(id){
+  const x = stuById(id); if(!x) return;
+  x.del = true; x.name = ''; x.at = Date.now();
+  store.records = store.records.filter(r => r.sid !== id);
+  store.recDrop = Object.assign({}, store.recDrop, {[id]: Date.now()});
+  if(ui.repStu === id) ui.repStu = '';
+  save();
+}
+// 開始遊戲前問「誰要玩？」（首頁、有學生名單、設定打開時）
+function whoModal(id, game){
+  closeModal();
+  ui.pendingPlay = {id, game};
+  const list = students(), last = ui.playStu;
+  const back = document.createElement('div'); back.className = 'modal-back'; back.id = 'modal-back';
+  back.innerHTML = '<div class="modal quick who" role="dialog" aria-modal="true" aria-labelledby="who-title"><h2 id="who-title">誰要玩？</h2>'+
+    '<div class="who-grid">'+list.map(x => '<button class="who-btn'+(x.id===last?' last':'')+'" data-act="who" data-sid="'+esc(x.id)+'"><span class="who-face" aria-hidden="true">'+esc(x.emoji||'🙂')+'</span><span class="who-name">'+esc(x.name)+'</span></button>').join('')+'</div>'+
+    '<div class="row-actions"><button class="btn secondary" data-act="who" data-sid="">不記名，直接玩</button><button class="btn" data-act="modal-close">取消</button></div></div>';
+  app.appendChild(back);
+  const f = back.querySelector('.who-btn.last') || back.querySelector('.who-btn'); if(f) f.focus();
+}
+function pickWho(sid){
+  const pp = ui.pendingPlay; ui.pendingPlay = null; ui.playStu = sid || null;
+  closeModal(); if(pp) startPlayNow(pp.id, pp.game);
+}
+function startPlay(id, game, skipAsk){
+  if(!skipAsk && ui.screen === 'home' && !ui.kiosk && store.settings.askStu !== false && students().length){ whoModal(id, game); return; }
+  if(ui.screen !== 'home' && !skipAsk) ui.playStu = null; // 老師專區的試玩不算學生紀錄
+  startPlayNow(id, game);
+}
+// 一回合的統計
+function roundStat(r){
+  const n = r.items.length, first = r.items.filter(x => x.level === 0).length, shown = r.items.filter(x => x.level === 3).length, hint = n - first - shown;
+  return {n, first, hint, shown};
+}
+const RANGES = [['30','最近 30 天'],['90','最近 90 天'],['term','這學期'],['all','全部']];
+function rangeStart(k){
+  const now = new Date();
+  if(k === 'all') return 0;
+  if(k === 'term'){ const m = now.getMonth(), y = now.getFullYear(); return m >= 7 ? new Date(y, 7, 1).getTime() : m >= 1 ? new Date(y, 1, 1).getTime() : new Date(y - 1, 7, 1).getTime(); }
+  return Date.now() - (+k) * 864e5;
+}
+function repRounds(){
+  const sid = ui.repStu || '', from = rangeStart(ui.repRange || '30');
+  return store.records.filter(r => (sid === '*' ? true : (r.sid || '') === sid) && r.t >= from).sort((a, b) => a.t - b.t);
+}
+// 依「題庫＋遊戲」整理：次數、題數、一次答對、提示後答對、看示範，第一次與最近一次的一次答對率
+function repGroups(rounds){
+  const m = new Map();
+  rounds.forEach(r => {
+    const k = (r.setId || r.set) + '|' + r.game;
+    if(!m.has(k)) m.set(k, {set: r.set, game: r.game, rounds: [], n: 0, first: 0, hint: 0, shown: 0, qs: new Map()});
+    const g = m.get(k), st = roundStat(r);
+    g.rounds.push(r); g.n += st.n; g.first += st.first; g.hint += st.hint; g.shown += st.shown;
+    r.items.forEach(x => { const q = x.q || '（沒有題目文字）'; const e = g.qs.get(q) || {q, n: 0, miss: 0}; e.n++; if(x.level > 0) e.miss++; g.qs.set(q, e); });
+  });
+  return [...m.values()].sort((a, b) => b.rounds.length - a.rounds.length);
+}
+const rate = r => { const st = roundStat(r); return st.n ? st.first / st.n : 0; };
+// 一次答對率的走勢：一條線（每一點是一回合），y 軸 0～100%
+function trendSVG(rounds){
+  if(rounds.length < 2) return '<p class="note">練習 2 次以上，就會畫出一次答對率的走勢。</p>';
+  const W = 640, H = 220, L = 44, R = 12, T = 14, B = 34, pts = rounds.slice(-40);
+  const x = i => L + (pts.length === 1 ? 0 : i * (W - L - R) / (pts.length - 1)), y = v => T + (1 - v) * (H - T - B);
+  const grid = [0, .5, 1].map(v => '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="tr-grid"/><text x="'+(L-8)+'" y="'+(y(v)+5)+'" text-anchor="end" class="tr-ax">'+(v*100)+'%</text>').join('');
+  const line = pts.map((r, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(rate(r)).toFixed(1)).join(' ');
+  const dots = pts.map((r, i) => { const st = roundStat(r); return '<g class="tr-pt" tabindex="0"><circle cx="'+x(i).toFixed(1)+'" cy="'+y(rate(r)).toFixed(1)+'" r="5"/><circle class="tr-hit" cx="'+x(i).toFixed(1)+'" cy="'+y(rate(r)).toFixed(1)+'" r="14"/><title>'+esc(fmtDate(r.t)+'　'+gameName(r.game)+'「'+r.set+'」：'+st.n+' 題，一次答對 '+st.first+' 題（'+pct(st.first, st.n)+'）')+'</title></g>'; }).join('');
+  const lab = [0, pts.length - 1].map(i => '<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="'+(i?'end':'start')+'" class="tr-ax">'+fmtDate(pts[i].t)+'</text>').join('');
+  return '<figure class="trend"><figcaption>一次答對率（每一點是一次練習'+(rounds.length > 40 ? '，只畫最近 40 次' : '')+'；滑鼠移到點上或點一下看細節）</figcaption>'+
+    '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="一次答對率走勢，從 '+pct(roundStat(pts[0]).first, roundStat(pts[0]).n)+' 到 '+pct(roundStat(pts[pts.length-1]).first, roundStat(pts[pts.length-1]).n)+'">'+grid+'<path d="'+line+'" class="tr-line"/>'+dots+lab+'</svg></figure>';
+}
+function studentsHTML(){
+  const list = students();
+  return '<section class="stu-sec"><div class="row-actions"><h2>學生名單</h2></div>'+
+    '<p class="note">建議用代號或暱稱（例如：小星、A 同學），不要用全名。名單會跟著老師帳號備份，換裝置也看得到；學生不需要帳號。</p>'+
+    '<div class="stu-add"><input type="text" id="stu-new" maxlength="12" placeholder="例如：小星" aria-label="學生代號"><button class="btn primary" data-act="stu-add">加入學生</button></div>'+
+    (list.length ? '<ul class="stu-list">'+list.map(x => '<li><button class="stu-face" data-act="stu-emoji" data-sid="'+esc(x.id)+'" aria-label="換 '+esc(x.name)+' 的頭像">'+esc(x.emoji||'🙂')+'</button>'+
+      '<input type="text" value="'+esc(x.name)+'" maxlength="12" data-f="stu-name" data-sid="'+esc(x.id)+'" aria-label="學生代號">'+
+      '<button class="btn small secondary" data-act="rep-stu" data-sid="'+esc(x.id)+'">看報表</button>'+
+      '<button class="btn small danger" data-act="stu-del" data-sid="'+esc(x.id)+'" data-confirm="確定刪除？紀錄也會刪除">刪除</button></li>').join('')+'</ul>' : '<div class="empty">還沒有學生。加入學生後，首頁開始遊戲時會先問「誰要玩？」。</div>')+
+    '<div class="toggle"><div><div class="t">開始遊戲前問「誰要玩？」</div><div class="d">關掉時紀錄不分學生。</div></div><div class="seg"><button data-act="set" data-k="askStu" data-v="1" aria-pressed="'+(store.settings.askStu !== false)+'">開</button><button data-act="set" data-k="askStu" data-v="0" aria-pressed="'+(store.settings.askStu === false)+'">關</button></div></div>'+
+    '</section>';
+}
+function reportHTML(){
+  if(!PLAN.iep) return '<section class="rep-sec"><h2>IEP 報表</h2><div class="empty">IEP 報表是訂閱方案的功能。</div></section>';
+  const list = students(), sid = ui.repStu || (list[0] ? list[0].id : '');
+  ui.repStu = sid;
+  const opt = (v, label, cur) => '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(label)+'</option>';
+  const rounds = repRounds(), groups = repGroups(rounds);
+  const tot = rounds.reduce((a, r) => { const st = roundStat(r); a.n += st.n; a.first += st.first; a.shown += st.shown; return a; }, {n: 0, first: 0, shown: 0});
+  const head = '<div class="rep-bar"><label>學生<select data-fs="rep-stu">'+list.map(x => opt(x.id, (x.emoji||'')+' '+x.name, sid)).join('')+opt('', '未選學生（不記名）', sid)+opt('*', '全部學生', sid)+'</select></label>'+
+    '<label>期間<select data-fs="rep-range">'+RANGES.map(r => opt(r[0], r[1], ui.repRange || '30')).join('')+'</select></label>'+
+    '<button class="btn secondary" data-act="rep-xlsx"'+(rounds.length?'':' aria-disabled="true"')+'>'+I.download+'匯出 Excel</button><button class="btn secondary" data-act="rep-print"'+(rounds.length?'':' aria-disabled="true"')+'>列印</button><span class="status" id="rep-msg" role="status"></span></div>';
+  if(!rounds.length) return '<section class="rep-sec"><h2>IEP 報表</h2>'+head+'<div class="empty">這段期間沒有紀錄。</div></section>';
+  const tiles = [['練習次數', rounds.length+' 次'], ['總題數', tot.n+' 題'], ['一次答對', pct(tot.first, tot.n)], ['看示範後答對', pct(tot.shown, tot.n)], ['最近練習', fmtDate(rounds[rounds.length-1].t)]]
+    .map(t => '<div class="rep-tile"><span>'+t[0]+'</span><b>'+t[1]+'</b></div>').join('');
+  const rows = groups.map(g => {
+    const f = g.rounds[0], l = g.rounds[g.rounds.length-1], weak = [...g.qs.values()].filter(e => e.miss).sort((a, b) => b.miss/b.n - a.miss/a.n).slice(0, 3);
+    return '<tr><td>'+esc(g.set)+'</td><td>'+esc(gameName(g.game))+'</td><td>'+g.rounds.length+'</td><td>'+g.n+'</td><td>'+pct(g.first, g.n)+'</td><td>'+pct(g.hint, g.n)+'</td><td>'+pct(g.shown, g.n)+'</td>'+
+      '<td>'+(g.rounds.length > 1 ? pct(roundStat(f).first, roundStat(f).n)+' → '+pct(roundStat(l).first, roundStat(l).n) : '—')+'</td>'+
+      '<td>'+(weak.length ? weak.map(e => esc(e.q)+'（'+e.miss+'／'+e.n+'）').join('、') : '都一次答對')+'</td></tr>';
+  }).join('');
+  return '<section class="rep-sec" id="rep-print"><h2>IEP 報表：'+esc(sid === '*' ? '全部學生' : stuName(sid))+'<small>（'+esc((RANGES.find(r => r[0] === (ui.repRange||'30'))||RANGES[0])[1])+'，'+fmtDate(rounds[0].t)+'～'+fmtDate(rounds[rounds.length-1].t)+'）</small></h2>'+head+
+    '<div class="rep-tiles">'+tiles+'</div>'+trendSVG(rounds)+
+    '<h3>各題庫的表現</h3><p class="note">「一次答對」越高、「看示範」越低，表示越熟練。「需要加強」列出最常需要提示的題目（需要提示次數／出現次數）。</p>'+
+    '<div class="tbl-wrap"><table><thead><tr><th>題庫</th><th>遊戲</th><th>次數</th><th>題數</th><th>一次答對</th><th>提示後答對</th><th>看示範</th><th>第一次 → 最近</th><th>需要加強</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';
+}
+async function reportXLSX(){
+  const msg = document.getElementById('rep-msg'), say = t => { if(msg) msg.textContent = t; };
+  const rounds = repRounds(); if(!rounds.length) return;
+  const who = ui.repStu === '*' ? '全部學生' : stuName(ui.repStu);
+  const sum = [['學生', '題庫', '遊戲', '次數', '題數', '一次答對', '提示後答對', '看示範', '一次答對率', '第一次一次答對率', '最近一次答對率']];
+  repGroups(rounds).forEach(g => { const f = roundStat(g.rounds[0]), l = roundStat(g.rounds[g.rounds.length-1]);
+    sum.push([who, g.set, gameName(g.game), g.rounds.length, g.n, g.first, g.hint, g.shown, pct(g.first, g.n), pct(f.first, f.n), pct(l.first, l.n)]); });
+  const det = [['時間', '學生', '題庫', '遊戲', '第幾題', '題目', '結果', '圖卡張數']];
+  rounds.forEach(r => r.items.forEach((x, i) => det.push([fmtTime(r.t), stuName(r.sid), r.set, gameName(r.game), i + 1, x.q || '', LV[x.level] || '', x.n || ''])));
+  const name = 'IEP報表_' + who.replace(/[\\/:*?"<>|]/g, '') + '_' + fmtDate(Date.now()).replace(/／/g, '-');
+  try{ await loadXLSX(); }catch(e){}
+  try{
+    if(window.XLSX){
+      const wb = XLSX.utils.book_new();
+      const w1 = XLSX.utils.aoa_to_sheet(sum); w1['!cols'] = sum[0].map((c, i) => ({wch: i === 1 ? 24 : 12}));
+      const w2 = XLSX.utils.aoa_to_sheet(det); w2['!cols'] = det[0].map((c, i) => ({wch: i === 5 ? 36 : i === 0 ? 18 : 12}));
+      XLSX.utils.book_append_sheet(wb, w1, '摘要'); XLSX.utils.book_append_sheet(wb, w2, '每題紀錄');
+      saveFile(name + '.xlsx', new Uint8Array(XLSX.write(wb, {type: 'array', bookType: 'xlsx'})), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    } else {
+      const csv = '﻿' + det.map(r => r.map(c => { c = String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(',')).join('\r\n');
+      saveFile(name + '.csv', csv, 'text/csv;charset=utf-8');
+    }
+    say('已下載，請到「下載」資料夾找這個檔案。');
+  }catch(e){ say('匯出沒有成功，請重新整理頁面後再試一次。'); }
+}
 function recordsHTML(){
-  if(!store.records.length) return '<h2>作答紀錄</h2><p class="note">學生玩完一回合後，紀錄會出現在這裡。紀錄只給老師看，學生畫面不會顯示錯題數。</p><div class="empty">還沒有紀錄。</div>';
-  const rows = store.records.map(r => {
-    const d = new Date(r.t);
-    const ds = d.getFullYear()+'／'+(d.getMonth()+1)+'／'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const sid = ui.recStu == null ? 'all' : ui.recStu;
+  const list = store.records.filter(r => sid === 'all' || (r.sid || '') === sid);
+  const opt = (v, label) => '<option value="'+esc(v)+'"'+(sid===v?' selected':'')+'>'+esc(label)+'</option>';
+  const rows = list.slice(0, 200).map(r => {
     const first = r.items.filter(x => x.level===0).length;
-    return '<tr><td style="white-space:nowrap">'+ds+'</td><td style="white-space:nowrap">'+esc(gameName(r.game))+'</td><td>'+esc(r.set)+'</td><td>'+r.items.length+(r.game==='sort'||r.game==='box'?' 張':r.game==='mem'?' 對':r.game==='label'?' 個':r.game==='spot'?' 處':r.game==='trace'||r.game==='spell'?' 個':r.game==='sent'?' 句':r.game==='scene'?' 個情境':' 題')+'，一次答對 '+first+(r.game==='sort'||r.game==='box'?' 張':r.game==='mem'?' 對':r.game==='label'?' 個':r.game==='spot'?' 處':r.game==='trace'||r.game==='spell'?' 個':r.game==='sent'?' 句':r.game==='scene'?' 個':' 題')+'</td><td>'+
+    return '<tr><td style="white-space:nowrap">'+fmtTime(r.t)+'</td><td style="white-space:nowrap">'+esc(stuFace(r.sid))+' '+esc(stuName(r.sid))+'</td><td style="white-space:nowrap">'+esc(gameName(r.game))+'</td><td>'+esc(r.set)+'</td><td>'+r.items.length+(r.game==='sort'||r.game==='box'?' 張':r.game==='mem'?' 對':r.game==='label'?' 個':r.game==='spot'?' 處':r.game==='trace'||r.game==='spell'?' 個':r.game==='sent'?' 句':r.game==='scene'?' 個情境':' 題')+'，一次答對 '+first+
       r.items.map((x,i) => (x.q ? '<details class="lv l'+x.level+'"><summary>'+(i+1)+'. '+LV[x.level]+'</summary><span class="lv-q">'+esc(x.q)+'</span></details>' : '<span class="lv l'+x.level+'">'+(i+1)+'. '+LV[x.level]+'</span>')).join('')+'</td></tr>';
   }).join('');
-  return '<div class="row-actions"><h2>作答紀錄</h2><button class="btn small danger" data-act="clear-rec" data-confirm="確定清除？">清除全部紀錄</button></div>'+
-    '<p class="note">記錄每題用到的提示層級，可作為 IEP 進度參考。'+(window.cloudSync && window.cloudSync.signedIn && window.cloudSync.signedIn() ? '紀錄會備份到老師的雲端帳號（最近 100 筆），換裝置登入也看得到。' : '紀錄只存在這台裝置；老師登入後會備份到雲端。')+'學生畫面不會顯示。點每題的標籤可看到題目。</p>'+
-    '<div class="tbl-wrap"><table><thead><tr><th>時間</th><th>遊戲</th><th>題庫</th><th>結果</th><th>每題情形</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  const note = '<p class="note">記錄每題用到的提示層級。'+(window.cloudSync && window.cloudSync.signedIn && window.cloudSync.signedIn() ? '紀錄會備份到老師的雲端帳號（最近 '+REC_MAX+' 筆），換裝置登入也看得到。' : '紀錄只存在這台裝置；老師登入後會備份到雲端。')+'學生畫面不會顯示。點每題的標籤可看到題目。</p>';
+  return studentsHTML()+reportHTML()+
+    '<section class="rec-sec"><div class="row-actions"><h2>每次的作答紀錄</h2>'+(store.records.length ? '<select data-fs="rec-stu" aria-label="篩選學生">'+opt('all','全部學生')+students().map(x => opt(x.id, (x.emoji||'')+' '+x.name)).join('')+opt('','未選學生')+'</select><button class="btn small danger" data-act="clear-rec" data-confirm="確定清除？">清除全部紀錄</button>' : '')+'</div>'+note+
+    (rows ? '<div class="tbl-wrap"><table><thead><tr><th>時間</th><th>學生</th><th>遊戲</th><th>題庫</th><th>結果</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+(list.length > 200 ? '<p class="note">只列出最近 200 筆；完整紀錄請用上面的「匯出 Excel」。</p>' : '') : '<div class="empty">還沒有紀錄。</div>')+'</section>';
 }
 
 // 老師專區：圖解標示資料。選內建圖（會自動帶入標示）或上傳照片，再點圖上的位置新增標示
@@ -7605,7 +7888,9 @@ app.addEventListener('click', e => {
     case 'fullscreen': toggleFS(); break;
     case 'teacher': if(gateNeeded()) gateModal(); else enterTeacher(); break;
     case 'gate-pin': gateCheckPin(); break;
-    case 'home': ui.unlocked = false; go('home'); break;
+    case 'home': ui.unlocked = false; go(ui.kiosk ? 'kiosk' : 'home'); break;
+    case 'kiosk-go': kioskStart(); break;
+    case 'kiosk-exit': if(gateNeeded()){ ui.gateThen = 'kiosk-exit'; gateModal(); } else kioskExit(); break;
     case 'pick': pick(+b.dataset.i); break;
     case 'say': { const op = play.opts[+b.dataset.i]; speak(optSpeech(op), null); break; }
     case 'read': toggleSpeech(b, questionSrc); break;
@@ -7619,8 +7904,15 @@ app.addEventListener('click', e => {
     case 'next': nextQ(); break;
     case 'exit': showConfirm(true); break;
     case 'stay': if(b.id === 'confirm' && e.target !== b) break; showConfirm(false); break;
-    case 'leave': play.confirm = false; go(play.preview ? 'teacher' : 'home'); break;
-    case 'again': startPlay(play.setId, play.game); break;
+    case 'leave': play.confirm = false; go(play.preview ? 'teacher' : ui.kiosk ? 'kiosk' : 'home'); break;
+    case 'again': startPlay(play.setId, play.game, true); break;
+    case 'who': pickWho(b.dataset.sid); break;
+    case 'stu-add': { const inp = document.getElementById('stu-new'); if(inp && addStudent(inp.value)){ render(); const n = document.getElementById('stu-new'); if(n) n.focus(); } break; }
+    case 'stu-del': if(armed(b)){ delStudent(b.dataset.sid); render(); } break;
+    case 'stu-emoji': { const x = stuById(b.dataset.sid); if(x){ const i = STU_EMOJI.indexOf(x.emoji); x.emoji = STU_EMOJI[(i + 1) % STU_EMOJI.length]; x.at = Date.now(); save(); render(); } break; }
+    case 'rep-stu': ui.repStu = b.dataset.sid; render(); { const r = document.querySelector('.rep-sec'); if(r) r.scrollIntoView({block:'start'}); } break;
+    case 'rep-xlsx': reportXLSX(); break;
+    case 'rep-print': document.body.classList.add('print-rep'); window.print(); setTimeout(() => document.body.classList.remove('print-rep'), 500); break;
     case 'tab': ui.tab = b.dataset.tab; ui.editId = null; render(); break;
     case 'new-pick': newPickModal(); break;
     case 'install': doInstall(); break;
@@ -7662,7 +7954,7 @@ app.addEventListener('click', e => {
     case 'filter': store.settings[b.dataset.k] = b.dataset.v; save(); render(); break;
     case 'set': { const k = b.dataset.k; let v = b.dataset.v; if(v==='1') v = true; else if(v==='0') v = false; store.settings[k] = v; save(); render(); break; }
     case 'test-voice': toggleSpeech(b, () => ({lines:['不小心摔倒受傷了，要去哪裡？', '第一個，健康中心。第二個，圖書館。第三個，操場。']})); break;
-    case 'clear-rec': if(armed(b)){ store.records = []; save(); render(); } break;
+    case 'clear-rec': if(armed(b)){ store.records = []; store.recClearedAt = Date.now(); save(); render(); } break;
     case 'parse-paste': { const t = document.getElementById('imp-paste').value; if(!t.trim()){ impMsg('請先貼上表格內容。'); break; } rowsToImport(parseDelimited(t), '貼上的內容'); break; }
     case 'do-import': doImport(); break;
     case 'cancel-import': ui.imp = null; render(); break;
@@ -7675,6 +7967,7 @@ app.addEventListener('input', e => {
   const set = ui.editId ? getSet(ui.editId) : null;
   const qi = +t.dataset.qi, oi = +t.dataset.oi;
   if(f==='students'){ store.settings.students = t.value; saveSoon(); }
+  if(f==='stu-name'){ const x = stuById(t.dataset.sid); if(x){ x.name = t.value.trim().slice(0, 12) || x.name; x.at = Date.now(); saveSoon(); } }
   if(f==='gatepin'){ const v = t.value.replace(/\D/g, '').slice(0, 6); if(v !== t.value) t.value = v; store.settings.gatePin = v; saveSoon(); const m = document.getElementById('pin-msg'); if(m) m.textContent = v.length >= 4 ? '已設定。下次進入老師專區要輸入這組密碼。' : '請輸入 4 到 6 位數字；設定好之前，先用「按住 2 秒」。'; }
   else if(f==='sname' && set){ set.name = t.value; saveSoon(); }
   else if(f==='qtext' && set){ set.questions[qi].text = t.value; saveSoon(); refreshWarn(qi); refreshZy(qi); }
@@ -7716,6 +8009,9 @@ app.addEventListener('input', e => {
 });
 app.addEventListener('change', e => {
   const t = e.target, k = t.dataset && t.dataset.fs; if(!k) return;
+  if(k === 'rep-stu'){ ui.repStu = t.value; render(); return; }
+  if(k === 'rep-range'){ ui.repRange = t.value; render(); return; }
+  if(k === 'rec-stu'){ ui.recStu = t.value; render(); return; }
   if(k === 'fSubj' || k === 'fBand' || k === 'fTag'){ store.settings[k] = t.value; save(); refreshHomeSets(); return; }
   ui.find = ui.find || {};
   if(k === 'find-subj') ui.find.subj = t.value; else if(k === 'find-tag') ui.find.tag = t.value;
@@ -7776,6 +8072,7 @@ app.addEventListener('dragover', e => { const d = e.target.closest && e.target.c
 app.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#drop'); if(d) d.classList.remove('over'); });
 app.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#drop'); if(d){ e.preventDefault(); d.classList.remove('over'); handleImportFile(e.dataTransfer.files[0]); } });
 document.addEventListener('keydown', e => {
+  if(e.target && e.target.id === 'stu-new' && e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); if(addStudent(e.target.value)){ render(); const n = document.getElementById('stu-new'); if(n) n.focus(); } return; }
   if(e.target && e.target.id === 'tag-in' && e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); tagFromInput(); return; }
   if(e.key === 'Escape' && document.getElementById('sc-pop') && !document.getElementById('modal-back')){ e.preventDefault(); sceneClose(); return; }
   if(e.key === 'Escape' && document.getElementById('bx-pop') && !document.getElementById('modal-back')){ e.preventDefault(); boxClose(); return; }
@@ -7800,8 +8097,9 @@ document.addEventListener('keydown', e => {
 });
 
 // 給雲端同步（cloud.js）用的介面
-window.gameHouse = { getStore: () => store, save, render, toTrash, clearDevice, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, uid, freshSamples, sampleKey };
+window.gameHouse = { getStore: () => store, save, render, kioskId: () => ui.kiosk && ui.kiosk.id, kioskLoaded, gameList: s => kioskGames(s).map(g => [g, gameName(g)]), randomOK: s => randomGames(s).length > 0, gameSvg, DICE_ICON, toTrash, clearDevice, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, uid, freshSamples, sampleKey };
 load();
+kioskInit();
 render();
 // 離線功能
 if('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });

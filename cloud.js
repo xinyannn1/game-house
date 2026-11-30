@@ -14,6 +14,7 @@ let isAdmin = false, isOwner = false, adminCount = 0;
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MAX_BYTES = 950000; // Firestore 一份資料最多約 1MB
+const RECS_MAX = 2000;    // 作答紀錄最多留幾筆（和 index.html 一樣）
 const hash = str => { let h = 0x811c9dc5; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + ':' + str.length; };
 const bytes = str => new Blob([str]).size;
 
@@ -98,16 +99,33 @@ async function syncNow(full){
       }
       // 這台以前同步過、但雲端已經沒有的題庫：別台刪掉了
       for(const id in meta.sets){ if(!cloud[id]){ const l = local[id]; if(l && hash(JSON.stringify(l)) === meta.sets[id].h){ if(g.toTrash) g.toTrash(l); store.sets = store.sets.filter(s => s.id !== id); changed = true; } delete meta.sets[id]; } }
-      // 作答紀錄
+      // 作答紀錄：每個月一份（teachers/{uid}/records/YYYY-MM），meta/records 放「清除全部」的時間與刪除學生的記號
       try{
         const rd = await fs.getDoc(fs.doc(db, 'teachers', uid, 'meta', 'records'));
-        if(rd.exists()){
-          const r = rd.data(), cleared = Math.max(r.clearedAt || 0, meta.clearedAt || 0);
-          let list = []; try{ list = JSON.parse(r.json || '[]'); }catch(e){}
-          const seen = new Set(store.records.map(x => x.t));
-          list.forEach(x => { if(!seen.has(x.t)) { store.records.push(x); changed = true; } });
-          store.records = store.records.filter(x => x.t > cleared).sort((a, b) => b.t - a.t).slice(0, 100);
-          meta.clearedAt = cleared;
+        let list = [], cleared = Math.max(meta.clearedAt || 0, store.recClearedAt || 0), drop = {};
+        if(rd.exists()){ const r = rd.data(); cleared = Math.max(cleared, r.clearedAt || 0); drop = r.drop || {}; try{ list = JSON.parse(r.json || '[]'); }catch(e){} }
+        const ms = await fs.getDocs(fs.collection(db, 'teachers', uid, 'records'));
+        ms.forEach(d => { try{ list = list.concat(JSON.parse(d.data().json || '[]')); }catch(e){} });
+        const dr = Object.assign({}, store.recDrop || {});
+        Object.keys(drop).forEach(k => { dr[k] = Math.max(dr[k] || 0, drop[k] || 0); });
+        store.recDrop = dr; store.recClearedAt = cleared;
+        const key = x => x.t + '|' + x.game + '|' + (x.sid || '');
+        const seen = new Set(store.records.map(key));
+        list.forEach(x => { if(x && x.t && !seen.has(key(x))){ store.records.push(x); seen.add(key(x)); changed = true; } });
+        const keep = x => x.t > cleared && !(x.sid && dr[x.sid] && x.t <= dr[x.sid]);
+        const before = store.records.length;
+        store.records = store.records.filter(keep).sort((a, b) => b.t - a.t).slice(0, RECS_MAX);
+        if(store.records.length !== before) changed = true;
+        meta.clearedAt = cleared;
+      }catch(e){}
+      // 學生名單（代號與頭像）：依每位學生最後修改的時間合併
+      try{
+        const sd = await fs.getDoc(fs.doc(db, 'teachers', uid, 'meta', 'students'));
+        if(sd.exists()){
+          let list = []; try{ list = JSON.parse(sd.data().json || '[]'); }catch(e){}
+          store.students = store.students || [];
+          list.forEach(x => { if(!x || !x.id) return; const l = store.students.find(y => y.id === x.id);
+            if(!l){ store.students.push(x); changed = true; } else if((x.at || 0) > (l.at || 0)){ Object.assign(l, x); changed = true; } });
         }
       }catch(e){}
       meta.loaded = 1;
@@ -117,6 +135,7 @@ async function syncNow(full){
     const ids = new Set();
     for(const s of store.sets){
       ids.add(s.id);
+      if(isCollab(s)) continue; // 共編題庫另外存在 collab/，見 syncCollab
       const j = JSON.stringify(s), h = hash(j), m = meta.sets[s.id];
       if(m && m.h === h) continue;
       if(bytes(j) > MAX_BYTES){ skipped.push(s.name || '未命名'); continue; }
@@ -126,10 +145,18 @@ async function syncNow(full){
     }
     // 3. 這台刪掉的題庫，雲端也標記刪除（別台下次同步時跟著刪）
     for(const id in meta.sets){ if(!ids.has(id)){ await fs.setDoc(fs.doc(col, id), {deleted: true, json: '', updatedAt: now}); await unpublish(id, meta); delete meta.sets[id]; } }
-    // 4. 作答紀錄（最近 100 筆）
-    const rj = JSON.stringify(store.records), rh = hash(rj);
-    if(store.records.length === 0 && meta.recH && meta.recH !== rh) meta.clearedAt = now;
-    if(meta.recH !== rh && bytes(rj) < MAX_BYTES){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'records'), {json: rj, clearedAt: meta.clearedAt || 0, updatedAt: now}); meta.recH = rh; }
+    if(await syncCollab(full, store, meta, now)) changed = true;
+    // 4. 作答紀錄（每個月一份）、清除與刪除學生的記號、學生名單
+    const byM = {};
+    store.records.forEach(x => { const d = new Date(x.t), m = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); (byM[m] = byM[m] || []).push(x); });
+    meta.recM = meta.recM || {};
+    for(const m in byM){ const j = JSON.stringify(byM[m]), h = hash(j); if(meta.recM[m] !== h){ if(bytes(j) < MAX_BYTES) await fs.setDoc(fs.doc(db, 'teachers', uid, 'records', m), {json: j, updatedAt: now}); meta.recM[m] = h; } }
+    for(const m in meta.recM){ if(!byM[m]){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'records', m), {json: '[]', updatedAt: now}); delete meta.recM[m]; } }
+    meta.clearedAt = Math.max(meta.clearedAt || 0, store.recClearedAt || 0);
+    const mj = JSON.stringify({c: meta.clearedAt, d: store.recDrop || {}});
+    if(meta.recMeta !== hash(mj)){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'records'), {json: '[]', clearedAt: meta.clearedAt, drop: store.recDrop || {}, updatedAt: now}); meta.recMeta = hash(mj); }
+    const sj = JSON.stringify(store.students || []);
+    if(meta.stuH !== hash(sj) && bytes(sj) < MAX_BYTES){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'students'), {json: sj, updatedAt: now}); meta.stuH = hash(sj); }
     putMeta(meta);
     state = 'ok'; lastOk = Date.now();
     if(skipped.length) msg = '「' + skipped.join('、') + '」圖片太大，只存在這台裝置。';
@@ -153,7 +180,7 @@ async function syncNow(full){
 function openSignOut(){
   const g = GH(), sets = g.getStore().sets, n = sets.length, big = sets.filter(x => bytes(JSON.stringify(x)) > MAX_BYTES).map(x => x.name || '未命名');
   openCloudModal('<h2>登出</h2>' +
-    '<p>這是共用的電腦或電子白板嗎？可以順便清除這台裝置上的題庫（' + n + ' 份）、作答紀錄、最近刪除、轉盤學生名單與老師錄音。雲端上的題庫不會被刪除，下次登入就會回來。</p>' +
+    '<p>這是共用的電腦或電子白板嗎？可以順便清除這台裝置上的題庫（' + n + ' 份）、作答紀錄、學生名單、最近刪除、轉盤名單與老師錄音。雲端上的題庫不會被刪除，下次登入就會回來。</p>' +
     (big.length ? '<p class="cloud-note">' + esc('「' + big.join('、') + '」圖片太多，只存在這台裝置；清除後就沒有了。') + '</p>' : '') +
     '<p class="cloud-msg" role="status">' + (state !== 'ok' ? esc('目前還沒和雲端同步完成，清除後沒備份到的題庫會不見。建議先按「保留」登出，或等同步完成再清除。') : '') + '</p>' +
     '<div class="row-actions"><button class="btn" data-cloud="close">取消</button><button class="btn secondary" data-cloud="out-keep">登出，保留這台的題庫</button><button class="btn danger" data-cloud="out-clear">登出並清除這台的資料</button></div>');
@@ -197,7 +224,7 @@ document.addEventListener('visibilitychange', () => { if(user && document.visibi
 window.cloudSync = { changed, paint, statusText, ready(){}, syncNow, signedIn: () => !!user };
 
 async function start(){
-  if(!configured){ paint(); return; }
+  if(!configured){ paint(); { const g = GH(); if(g && g.kioskId && g.kioskId()) g.kioskLoaded(null, 'gone'); } return; }
   try{
     const [app, a, f] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
     fa = a; fs = f;
@@ -206,12 +233,14 @@ async function start(){
     db = f.getFirestore(fapp);
     // 本機測試用（正式網站不會用到）
     if(firebaseConfig.emulator){ f.connectFirestoreEmulator(db, '127.0.0.1', 8089); a.connectAuthEmulator(auth, 'http://127.0.0.1:9099', {disableWarnings: true}); window.__cloudTest = {fa: a, auth}; }
+    loadKiosk();
     a.onAuthStateChanged(auth, u => {
       user = u; state = u ? 'ok' : 'out'; msg = ''; isAdmin = false; isOwner = false; adminCount = 0;
       paint(); setStatus();
       if(u){ syncNow(true); checkAdmin(); } else closeCloudModal();
     });
   }catch(e){
+    { const g = GH(); if(g && g.kioskId && g.kioskId()) g.kioskLoaded(null, navigator.onLine ? 'gone' : 'offline'); }
     console.warn('無法載入雲端功能', e);
     state = 'error'; msg = '無法連上雲端服務，題目仍保存在這台裝置。'; paint(); setStatus();
   }
@@ -232,12 +261,12 @@ function shareContent(s, now){
   if(bytes(j) > MAX_BYTES) throw new Error('share-too-big');
   return {json: j, name: s.name || '', subject: s.subject || '', grade: s.grade || '', tags: Array.isArray(s.tags) ? s.tags : [],
     qn: Array.isArray(s.questions) ? s.questions.length : 0, ownerUid: user.uid, ownerName: user.displayName || '老師',
-    setId: s.id, visibility: s.share.mode === 'public' ? 'public' : 'people', updatedAt: now};
+    setId: s.id, visibility: s.share.mode === 'public' ? 'public' : s.share.mode === 'people' ? 'people' : 'link', link: !!s.share.link, updatedAt: now};
 }
 async function publish(s, meta, now){
   meta.shared = meta.shared || {};
   const mode = s.share && s.share.mode;
-  if(!mode || mode === 'private'){ if(meta.shared[s.id]) await unpublish(s.id, meta); return; }
+  if((!mode || mode === 'private') && !(s.share && s.share.link)){ if(meta.shared[s.id]) await unpublish(s.id, meta); return; }
   const ref = fs.doc(db, 'shared', shareId(s.id)), c = shareContent(s, now);
   const cur = await fs.getDoc(ref);
   if(cur.exists()) await fs.updateDoc(ref, c);
@@ -277,11 +306,15 @@ function addShareButtons(){
     const id = del.dataset.id, s = g.getStore().sets.find(x => x.id === id);
     if(!s) return;
     const mode = (s.share && s.share.mode) || 'private';
-    const label = mode === 'public' ? '已公開' : mode === 'people' ? '已分享' : '分享';
+    const label = isCollab(s) ? (s.collab.owner ? '共編（' + (s.collab.editors || []).length + ' 位）' : '共編') : mode === 'public' ? '已公開' : mode === 'people' ? '已分享' : '分享';
     let b = del.parentNode.querySelector('[data-cloud="share"]');
     if(!b){ b = document.createElement('button'); b.className = 'btn small secondary'; b.dataset.cloud = 'share'; b.dataset.id = id; del.parentNode.insertBefore(b, del); }
     if(b.textContent !== label) b.textContent = label;
     b.setAttribute('aria-label', '分享設定：' + (s.name || '題庫') + '（目前' + MODE_TXT[mode] + '）');
+    let k = del.parentNode.querySelector('[data-cloud="kid"]');
+    if(!k){ k = document.createElement('button'); k.className = 'btn small secondary'; k.dataset.cloud = 'kid'; k.dataset.id = id; del.parentNode.insertBefore(k, b); }
+    const kl = s.share && s.share.link ? '學生連結' : '開給學生';
+    if(k.textContent !== kl) k.textContent = kl;
   });
 }
 new MutationObserver(() => addShareButtons()).observe(document.getElementById('app') || document.body, {childList: true, subtree: true});
@@ -311,6 +344,14 @@ const errTxt = e => (e && e.code === 'permission-denied') ? '雲端拒絕存取�
 /* 分享設定 */
 async function openShare(id){
   const g = GH(), s = g.getStore().sets.find(x => x.id === id); if(!s) return;
+  if(isCollab(s) && !s.collab.owner){
+    openCloudModal('<h2>共編題庫「' + esc(s.name || '題庫') + '」</h2>' +
+      '<p>這是 ' + esc(s.collab.ownerName || '其他老師') + ' 邀請您一起編輯的題庫。您修改後，其他共編老師下次同步就會看到。' + (s.collab.by ? '最近一次是 ' + esc(s.collab.by) + ' 修改的。' : '') + '</p>' +
+      '<p class="cloud-note">一起編輯的老師：' + esc([s.collab.ownerName || '作者'].concat(s.collab.editors || []).join('、')) + '</p>' +
+      '<p class="cloud-msg" role="status"></p>' +
+      '<div class="row-actions"><button class="btn" data-cloud="close">關閉</button><button class="btn danger" data-cloud="collab-leave" data-id="' + esc(id) + '">退出共編</button></div>');
+    return;
+  }
   const sh = s.share || {mode: 'private', emails: []};
   const radio = (v, txt, note) => '<label class="cloud-opt"><input type="radio" name="cloud-mode" value="' + v + '"' + ((sh.mode || 'private') === v ? ' checked' : '') + '><span><b>' + txt + '</b><small>' + note + '</small></span></label>';
   openCloudModal(
@@ -324,6 +365,9 @@ async function openShare(id){
       '<textarea id="cloud-em" rows="3" placeholder="例如：teacher.wang@gmail.com">' + esc((sh.emails || []).join('\n')) + '</textarea></div>' +
     '<label class="cloud-check"' + ((sh.mode || 'private') === 'private' ? ' hidden' : '') + '><input type="checkbox" id="cloud-ok"' + (sh.mode && sh.mode !== 'private' ? ' checked' : '') + '><span>我確認題目和圖片裡<b>沒有學生的臉、姓名或其他個人資料</b>，也沒有侵犯別人的著作權。</span></label>' +
     '<p class="cloud-note">別的老師只能「複製一份」去用，不會改到您的題庫。您之後修改題庫，分享出去的版本也會跟著更新。</p>' +
+    '<fieldset class="cloud-modes"><legend>共同編輯（選填）</legend><label for="cloud-co">可以一起修改這份題庫的老師 Gmail（最多 ' + COLLAB_MAX + ' 位，用空白或逗號分開）</label>' +
+      '<textarea id="cloud-co" rows="2" placeholder="例如：teacher.lin@gmail.com">' + esc(((s.collab && s.collab.editors) || []).join('\n')) + '</textarea>' +
+      '<small class="cloud-note">共編老師登入後，「我的題庫」會出現同一份題庫，大家改的都是同一份。題庫裡的老師錄音只存在錄音的那台裝置。</small></fieldset>' +
     '<p class="cloud-msg" role="status"></p>' +
     '<div class="row-actions"><button class="btn" data-cloud="close">取消</button><button class="btn primary" data-cloud="share-save" data-id="' + esc(id) + '">儲存分享設定</button></div>');
   const b = box();
@@ -352,10 +396,17 @@ function saveShare(id){
     if(emails.includes(myEmail())) emails = emails.filter(e => e !== myEmail());
     if(!emails.length){ say('請輸入其他老師的 Gmail。', true); return; }
   }
+  const co = normEmails((b.querySelector('#cloud-co') || {}).value || '').filter(e => e !== myEmail());
+  const coBad = co.filter(e => !emailOK(e));
+  if(coBad.length){ say('共同編輯的信箱格式不對：' + coBad.join('、'), true); return; }
+  if(co.length > COLLAB_MAX){ say('共同編輯最多 ' + COLLAB_MAX + ' 位老師。', true); return; }
+  if(co.length && bytes(JSON.stringify(s)) > MAX_BYTES){ say('這份題庫的圖片太多（超過約 1MB），沒辦法共編。', true); return; }
+  if(co.length || isCollab(s)) makeCollab(s, co);
   if(mode !== 'private' && !b.querySelector('#cloud-ok').checked){ say('請先勾選確認沒有學生個資。', true); b.querySelector('#cloud-ok').focus(); return; }
   if(mode !== 'private' && bytes(JSON.stringify(s)) > MAX_BYTES){ say('這份題庫的圖片太多（超過約 1MB），沒辦法分享。可以先刪掉幾張照片。', true); return; }
-  if(mode === 'private') delete s.share; else s.share = {mode, emails};
-  g.save(); closeCloudModal(); addShareButtons();
+  const link = !!(s.share && s.share.link);
+  if(mode === 'private' && !link) delete s.share; else s.share = {mode, emails, link};
+  g.save(); closeCloudModal(); g.render(); addShareButtons();
   g.setStatus(mode === 'private' ? '已改成私人，正在從雲端取消分享…' : '正在分享…');
 }
 
@@ -562,10 +613,176 @@ function addAdmin(){
   saveAdmins(list.concat(e), '已新增管理員：' + e + '。對方重新整理網頁後，就會看到「檢舉審核」。');
 }
 document.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.isComposing && e.target && e.target.id === 'cloud-admin-in'){ e.preventDefault(); addAdmin(); } });
+
+
+/* ================= 共編題庫 =================
+   作者在「分享」裡加入其他老師的 Gmail（最多 20 位），題庫就搬到 collab/{作者編號_題庫編號}，
+   每位老師的「我的題庫」都有同一份（本機編號 cb-{共編編號}），誰改了，別人下次同步就會看到。
+   兩個人同時改同一份時，兩份都保留（自己的另存一份「這台裝置的版本」）。 */
+const COLLAB_MAX = 20;
+const isCollab = s => !!(s && s.collab && s.collab.id && /^cb-/.test(s.id));
+const collabBody = s => { const c = JSON.parse(JSON.stringify(s)); delete c.collab; delete c.share; delete c.sample; return c; };
+async function syncCollab(full, store, meta, now){
+  let changed = false;
+  meta.collab = meta.collab || {};
+  const uid = user.uid, mine = id => store.sets.find(x => x.id === 'cb-' + id);
+  if(full){
+    const docs = {};
+    try{
+      const [a, b] = await Promise.all([
+        fs.getDocs(fs.query(fs.collection(db, 'collab'), fs.where('ownerUid', '==', uid))),
+        fs.getDocs(fs.query(fs.collection(db, 'collab'), fs.where('editors', 'array-contains', myEmail())))]);
+      a.forEach(d => { docs[d.id] = d.data(); }); b.forEach(d => { docs[d.id] = d.data(); });
+    }catch(e){ return false; }
+    for(const cid in docs){
+      const c = docs[cid], l = mine(cid), m = meta.collab[cid];
+      let cs; try{ cs = JSON.parse(c.json); }catch(e){ continue; }
+      const info = {id: cid, owner: c.ownerUid === uid, ownerName: c.ownerName || '', editors: c.editors || [], by: c.updatedByName || ''};
+      if(!l){
+        if(m && m.left) continue; // 自己退出或刪掉的，不再抓回來
+        cs.id = 'cb-' + cid; cs.collab = info; store.sets.push(cs); meta.collab[cid] = {h: hash(c.json), at: c.updatedAt || 0}; changed = true; continue;
+      }
+      l.collab = Object.assign({}, l.collab, info);
+      const lj = JSON.stringify(collabBody(l));
+      if(hash(lj) === hash(c.json)){ meta.collab[cid] = {h: hash(c.json), at: c.updatedAt || 0}; continue; }
+      const localEdited = !m || m.h !== hash(lj), cloudNewer = !m || (c.updatedAt || 0) > (m.at || 0);
+      if(!cloudNewer) continue; // 這台比較新，下面會上傳
+      if(localEdited && m){
+        const copy = JSON.parse(lj); copy.id = 'c' + now.toString(36) + Math.random().toString(36).slice(2, 6); copy.name = (copy.name || '題庫') + '（這台裝置的版本）';
+        store.sets.push(copy); msg = '有共編題庫兩邊同時改過，已兩份都保留。';
+      }
+      Object.keys(l).forEach(k => { if(k !== 'id' && k !== 'collab') delete l[k]; }); Object.assign(l, cs, {id: l.id, collab: l.collab});
+      meta.collab[cid] = {h: hash(c.json), at: c.updatedAt || 0}; changed = true;
+    }
+    // 雲端已經沒有（作者刪掉，或把我從名單拿掉）：從我的題庫移到最近刪除
+    store.sets.filter(x => isCollab(x) && !docs[x.collab.id] && meta.collab[x.collab.id] && !meta.collab[x.collab.id].pending).forEach(x => {
+      const g = GH(); if(g.toTrash){ const t = JSON.parse(JSON.stringify(x)); delete t.collab; t.id = 'r' + now.toString(36); g.toTrash(t); }
+      store.sets = store.sets.filter(y => y !== x); delete meta.collab[x.collab.id]; changed = true;
+    });
+  }
+  // 上傳這台改過的共編題庫
+  for(const s of store.sets.filter(isCollab)){
+    const cid = s.collab.id, j = JSON.stringify(collabBody(s)), h = hash(j), m = meta.collab[cid] || {};
+    const editors = s.collab.owner ? (s.collab.editors || []) : null;
+    const edH = editors ? hash(JSON.stringify(editors)) : '';
+    if(m.h === h && (!editors || m.ed === edH)) continue;
+    if(bytes(j) > MAX_BYTES){ msg = '「' + (s.name || '共編題庫') + '」圖片太多，沒辦法共編。'; continue; }
+    const ref = fs.doc(db, 'collab', cid), cur = await fs.getDoc(ref);
+    if(cur.exists() && (cur.data().updatedAt || 0) > (m.at || 0) && m.h !== undefined && m.h !== hash(cur.data().json)){ again = true; meta.loaded = 0; continue; } // 別人剛改過：下次完整同步時合併
+    const body = {json: j, name: s.name || '', subject: s.subject || '', grade: s.grade || '', updatedAt: now, updatedBy: uid, updatedByName: user.displayName || '老師'};
+    if(!cur.exists()){ if(!s.collab.owner) continue; await fs.setDoc(ref, Object.assign(body, {ownerUid: uid, ownerName: user.displayName || '老師', editors: editors || []})); }
+    else await fs.updateDoc(ref, editors ? Object.assign(body, {editors}) : body);
+    meta.collab[cid] = {h, at: now, ed: edH};
+    if(s.collab.owner) await publish(s, meta, now);
+  }
+  // 這台刪掉的共編題庫：作者刪掉＝整份刪除；共編老師刪掉＝退出共編
+  for(const cid in meta.collab){
+    if(meta.collab[cid].left || mine(cid)) continue;
+    try{
+      const ref = fs.doc(db, 'collab', cid), cur = await fs.getDoc(ref);
+      if(cur.exists()){
+        const c = cur.data();
+        if(c.ownerUid === uid) await fs.deleteDoc(ref);
+        else await fs.updateDoc(ref, {editors: (c.editors || []).filter(e => e !== myEmail()), updatedAt: c.updatedAt || now});
+      }
+    }catch(e){}
+    meta.collab[cid] = {left: true};
+  }
+  return changed;
+}
+// 作者把自己的題庫改成共編：換成 cb- 編號（原本的雲端備份會標記刪除），之後存在 collab/
+function makeCollab(s, editors){
+  const g = GH(), store = g.getStore();
+  if(isCollab(s)){ s.collab.editors = editors; return s; }
+  const cid = user.uid + '_' + s.id;
+  const meta = getMeta(); meta.collab = meta.collab || {}; meta.collab[cid] = {pending: true}; putMeta(meta);
+  s.id = 'cb-' + cid; s.collab = {id: cid, owner: true, ownerName: user.displayName || '', editors};
+  return s;
+}
+
+/* ================= 開給學生：連結與 QR code =================
+   老師按「開給學生」→ 題庫在雲端多一份「知道連結就能玩」的副本（shared，visibility 'link' 或 link:true），
+   學生的平板掃 QR code 打開 ?play=分享編號&g=遊戲，不用登入就直接玩（index.html 的學生模式）。 */
+async function loadKiosk(){
+  const g = GH(), id = g && g.kioskId && g.kioskId(); if(!id) return;
+  try{
+    const d = await fs.getDoc(fs.doc(db, 'shared', id));
+    if(!d.exists()){ g.kioskLoaded(null, 'gone'); return; }
+    const x = d.data(); let set = null; try{ set = JSON.parse(x.json); }catch(e){}
+    g.kioskLoaded(x.hidden ? null : set, 'gone');
+  }catch(e){ g.kioskLoaded(null, navigator.onLine ? 'gone' : 'offline'); }
+}
+let qrLoading = null;
+function loadQR(){
+  if(window.qrcode) return Promise.resolve();
+  if(qrLoading) return qrLoading;
+  qrLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'lib/qrcode.js'; sc.onload = () => res(); sc.onerror = () => { qrLoading = null; rej(new Error('qr')); }; document.head.appendChild(sc); });
+  return qrLoading;
+}
+const kidState = {id: null, game: 'random'};
+const kidURL = (id, game) => location.origin + location.pathname.replace(/index\.html$/, '') + '?play=' + encodeURIComponent(shareId(id)) + '&g=' + encodeURIComponent(game);
+async function openKid(id){
+  const g = GH(), s = g.getStore().sets.find(x => x.id === id); if(!s) return;
+  kidState.id = id;
+  const games = g.gameList(s), has = s.share && s.share.link;
+  if(kidState.game !== 'random' && !games.some(x => x[0] === kidState.game)) kidState.game = 'random';
+  if(!g.randomOK(s) && kidState.game === 'random' && games.length) kidState.game = games[0][0];
+  const opt = (v, t) => '<button class="kid-g" data-cloud="kid-game" data-v="' + esc(v) + '" aria-pressed="' + (kidState.game === v) + '"><span class="kid-ico">' + (v === 'random' ? g.DICE_ICON : g.gameSvg(v)) + '</span>' + esc(t) + '</button>';
+  const url = kidURL(id, kidState.game);
+  openCloudModal('<h2>開給學生：「' + esc(s.name || '題庫') + '」</h2>' +
+    (has ? '' : '<p>學生用平板或電腦打開連結（或掃 QR code）就直接玩這份題庫，不用登入，也看不到老師專區。</p>') +
+    '<fieldset class="kid-games"><legend>要玩哪個遊戲？</legend>' + (g.randomOK(s) ? opt('random', '隨機遊戲') : '') + games.map(x => opt(x[0], x[1])).join('') + '</fieldset>' +
+    (has ? '<div class="kid-out"><div class="kid-qr" id="kid-qr" aria-label="QR code"></div><div class="kid-side"><label for="kid-url">連結</label><input id="kid-url" type="text" readonly value="' + esc(url) + '">' +
+        '<div class="row-actions"><button class="btn primary" data-cloud="kid-copy">複製連結</button><button class="btn secondary" data-cloud="kid-open">打開試試</button><button class="btn secondary" data-cloud="kid-save">下載 QR code</button></div>' +
+        '<p class="cloud-note">題庫修改後，學生打開連結就是新的內容。作答紀錄只存在學生的那台裝置；老師錄音不會跟著過去。</p>' +
+        '<button class="btn small danger" data-cloud="kid-stop">停止學生連結</button></div></div>'
+      : '<label class="cloud-check"><input type="checkbox" id="kid-ok"><span>我確認題目和圖片裡<b>沒有學生的臉、姓名或其他個人資料</b>。知道連結的人都能玩這份題庫，但不會出現在題庫廣場。</span></label>' +
+        '<div class="row-actions"><button class="btn" data-cloud="close">取消</button><button class="btn primary" data-cloud="kid-make">產生學生連結</button></div>') +
+    '<p class="cloud-msg" role="status"></p>' +
+    (has ? '<div class="row-actions"><button class="btn" data-cloud="close">關閉</button></div>' : ''), true);
+  if(has){
+    try{ await loadQR(); const el = document.getElementById('kid-qr'); if(el){ const q = window.qrcode(0, 'M'); q.addData(url); q.make(); el.innerHTML = q.createSvgTag({cellSize: 6, margin: 2, scalable: true}); } }
+    catch(e){ const el = document.getElementById('kid-qr'); if(el) el.textContent = 'QR code 載入失敗，請用上面的連結。'; }
+  }
+}
+async function makeKid(on){
+  const g = GH(), s = g.getStore().sets.find(x => x.id === kidState.id), b = box(); if(!s) return;
+  if(on){
+    if(!b.querySelector('#kid-ok').checked){ say('請先勾選確認沒有學生個資。', true); return; }
+    if(bytes(JSON.stringify(s)) > MAX_BYTES){ say('這份題庫的圖片太多（超過約 1MB），沒辦法開給學生。可以先刪掉幾張照片。', true); return; }
+    s.share = Object.assign({mode: 'private', emails: []}, s.share || {}, {link: true});
+  } else {
+    if(s.share){ s.share.link = false; if(s.share.mode === 'private' || !s.share.mode) delete s.share; }
+  }
+  g.save(); say(on ? '正在上傳…' : '正在停止…');
+  await syncNow(false);
+  addShareButtons();
+  if(state === 'error'){ say(msg || '上傳沒有成功，請稍後再試。', true); return; }
+  if(on) openKid(kidState.id); else { closeCloudModal(); g.setStatus('已停止學生連結，舊的連結打不開了。'); }
+}
+function kidClick(a, b){
+  const g = GH();
+  if(a === 'kid') openKid(b.dataset.id);
+  else if(a === 'kid-game'){ kidState.game = b.dataset.v; openKid(kidState.id); }
+  else if(a === 'kid-make') makeKid(true);
+  else if(a === 'kid-stop') makeKid(false);
+  else if(a === 'kid-open') window.open(kidURL(kidState.id, kidState.game), '_blank', 'noopener');
+  else if(a === 'kid-copy'){ const u = kidURL(kidState.id, kidState.game); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => say('已複製連結。'), () => { const i = document.getElementById('kid-url'); if(i){ i.select(); try{ document.execCommand('copy'); say('已複製連結。'); }catch(e){ say('請手動複製上面的連結。', true); } } }); }
+  else if(a === 'kid-save'){
+    const el = document.querySelector('#kid-qr svg'); if(!el) return;
+    const s = g.getStore().sets.find(x => x.id === kidState.id);
+    const blob = new Blob([el.outerHTML], {type: 'image/svg+xml'}), u = URL.createObjectURL(blob), x = document.createElement('a');
+    x.href = u; x.download = 'QR_' + String((s && s.name) || '題庫').replace(/[\\/:*?"<>|]/g, '') + '.svg'; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }
+  else return false;
+  return true;
+}
 function onShareClick(a, b){
+  if(/^kid/.test(a)){ kidClick(a, b); return; }
   const id = b.dataset.id;
   if(a === 'share') openShare(id);
   else if(a === 'share-save') saveShare(id);
+  else if(a === 'collab-leave'){ const g = GH(), st = g.getStore(); st.sets = st.sets.filter(x => x.id !== id); g.save(); closeCloudModal(); g.render(); g.setStatus('已退出共編。'); }
   else if(a === 'close') closeCloudModal();
   else if(a === 'hub') openHub(b.dataset.tab);
   else if(a === 'hub-tab'){ hub.flash = null; hub.tab = b.dataset.tab; hub.items = []; hub.loading = true; hub.err = ''; paintHub(); loadHub(); }
