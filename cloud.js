@@ -128,6 +128,16 @@ async function syncNow(full){
             if(!l){ store.students.push(x); changed = true; } else if((x.at || 0) > (l.at || 0)){ Object.assign(l, x); changed = true; } });
         }
       }catch(e){}
+      // 老師群組（常一起分享、共編的老師信箱）：依每個群組最後修改的時間合併
+      try{
+        const gd = await fs.getDoc(fs.doc(db, 'teachers', uid, 'meta', 'groups'));
+        if(gd.exists()){
+          let list = []; try{ list = JSON.parse(gd.data().json || '[]'); }catch(e){}
+          store.groups = store.groups || [];
+          list.forEach(x => { if(!x || !x.id) return; const l = store.groups.find(y => y.id === x.id);
+            if(!l){ store.groups.push(x); changed = true; } else if((x.at || 0) > (l.at || 0)){ Object.assign(l, x); changed = true; } });
+        }
+      }catch(e){}
       meta.loaded = 1;
       await fs.setDoc(fs.doc(db, 'teachers', uid), {name: user.displayName || '', email: user.email || '', lastSeen: now}, {merge: true});
     }
@@ -157,6 +167,8 @@ async function syncNow(full){
     if(meta.recMeta !== hash(mj)){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'records'), {json: '[]', clearedAt: meta.clearedAt, drop: store.recDrop || {}, updatedAt: now}); meta.recMeta = hash(mj); }
     const sj = JSON.stringify(store.students || []);
     if(meta.stuH !== hash(sj) && bytes(sj) < MAX_BYTES){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'students'), {json: sj, updatedAt: now}); meta.stuH = hash(sj); }
+    const gj = JSON.stringify(store.groups || []);
+    if(meta.grpH !== hash(gj) && bytes(gj) < MAX_BYTES){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'groups'), {json: gj, updatedAt: now}); meta.grpH = hash(gj); }
     putMeta(meta);
     state = 'ok'; lastOk = Date.now();
     if(skipped.length) msg = '「' + skipped.join('、') + '」圖片太大，只存在這台裝置。';
@@ -342,6 +354,62 @@ const say = (txt, warn) => { hub.flash = {txt, warn}; const el = modal && modal.
 const errTxt = e => (e && e.code === 'permission-denied') ? '雲端拒絕存取，請管理者確認 Firebase 的安全規則是最新版。' : (!navigator.onLine ? '目前沒有網路，請連上網路再試。' : '沒有成功，請稍後再試。');
 
 /* 分享設定 */
+/* 老師群組：把常一起分享、共編的老師信箱存成一組，分享時按一下就加進去 */
+const GROUP_MAX = 30, GROUP_EMAILS = 50;
+const groups = () => ((GH() && GH().getStore().groups) || []).filter(x => !x.del);
+function grpBar(target){
+  const gs = groups();
+  return '<div class="cloud-grp" data-for="' + target + '">' +
+    (gs.length ? '<span class="cloud-grp-l">加入群組：</span>' + gs.map(x => '<button type="button" class="btn small secondary" data-cloud="grp-add" data-gid="' + esc(x.id) + '" data-for="' + target + '">＋ ' + esc(x.name) + '（' + x.emails.length + '）</button>').join('') : '<span class="cloud-grp-l">常常分享給同一群老師？可以把下面的信箱存成群組，下次按一下就加進來。</span>') +
+    '<button type="button" class="btn small" data-cloud="grp-new" data-for="' + target + '">把這些信箱存成群組</button>' +
+    (gs.length ? '<button type="button" class="btn small" data-cloud="grp-list" data-for="' + target + '">管理群組</button>' : '') +
+    '<div class="cloud-grp-panel" hidden></div></div>';
+}
+function grpRefresh(){
+  const b = box(); if(!b) return;
+  b.querySelectorAll('.cloud-grp').forEach(el => { const t = el.dataset.for; el.outerHTML = grpBar(t); });
+}
+function grpClick(a, btn){
+  const b = box(); if(!b) return;
+  const t = btn.dataset.for, ta = t && b.querySelector('#' + t), bar = btn.closest('.cloud-grp'), panel = bar && bar.querySelector('.cloud-grp-panel');
+  const g = GH(), st = g.getStore();
+  if(a === 'grp-add'){
+    const x = groups().find(y => y.id === btn.dataset.gid); if(!x || !ta) return;
+    const now = normEmails(ta.value), add = x.emails.filter(e => !now.includes(e) && e !== myEmail());
+    ta.value = now.concat(add).join('\n');
+    if(t === 'cloud-em'){ const r = b.querySelector('input[name="cloud-mode"][value="people"]'); if(r && !r.checked && !b.querySelector('input[name="cloud-mode"][value="public"]').checked){ r.checked = true; r.dispatchEvent(new Event('change', {bubbles: true})); } }
+    say(add.length ? '已加入「' + x.name + '」的 ' + add.length + ' 位老師。' : '「' + x.name + '」的老師都已經在名單裡了。');
+  } else if(a === 'grp-new'){
+    const em = normEmails(ta ? ta.value : '').filter(e => e !== myEmail());
+    if(!em.length){ say('請先在上面輸入老師的 Gmail，再存成群組。', true); if(ta) ta.focus(); return; }
+    panel.hidden = false;
+    panel.innerHTML = '<label for="cloud-grp-name">群組名稱（例如：資源班夥伴）</label><div class="cloud-grp-row"><input id="cloud-grp-name" maxlength="20" autocomplete="off"><button type="button" class="btn small blue" data-cloud="grp-new-ok" data-for="' + t + '">存成群組（' + em.length + ' 位）</button></div><small class="cloud-note">用已經有的群組名稱存，就會換成這次的信箱。</small>';
+    panel.querySelector('input').focus();
+  } else if(a === 'grp-new-ok'){
+    const name = (b.querySelector('#cloud-grp-name') || {}).value.trim();
+    const em = normEmails(ta ? ta.value : '').filter(e => e !== myEmail());
+    const bad = em.filter(e => !emailOK(e));
+    if(!name){ say('請輸入群組名稱。', true); return; }
+    if(bad.length){ say('這些信箱格式不對：' + bad.join('、'), true); return; }
+    if(em.length > GROUP_EMAILS){ say('一個群組最多 ' + GROUP_EMAILS + ' 位老師。', true); return; }
+    st.groups = st.groups || [];
+    let x = st.groups.find(y => !y.del && y.name === name);
+    if(!x){
+      if(groups().length >= GROUP_MAX){ say('群組最多 ' + GROUP_MAX + ' 個，請先刪掉不用的群組。', true); return; }
+      x = {id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name}; st.groups.push(x);
+    }
+    Object.assign(x, {emails: em, at: Date.now()});
+    g.save(); grpRefresh(); say('已存成群組「' + name + '」（' + em.length + ' 位老師）。');
+  } else if(a === 'grp-list'){
+    panel.hidden = !panel.hidden;
+    panel.innerHTML = '<ul class="cloud-admins">' + groups().map(x => '<li><span><b>' + esc(x.name) + '</b>（' + x.emails.length + ' 位）<small class="cloud-note">' + esc(x.emails.join('、')) + '</small></span><button type="button" class="btn small danger" data-cloud="grp-del" data-gid="' + esc(x.id) + '" aria-label="刪除群組 ' + esc(x.name) + '">刪除</button></li>').join('') + '</ul>' +
+      '<small class="cloud-note">要修改群組：先按「＋ 群組名稱」加進名單，改好信箱後，再用同一個名稱存成群組。刪除群組不會影響已經分享出去的題庫。</small>';
+  } else if(a === 'grp-del'){
+    const x = (st.groups || []).find(y => y.id === btn.dataset.gid); if(!x) return;
+    x.del = true; x.emails = []; x.at = Date.now();
+    g.save(); grpRefresh(); say('已刪除群組「' + x.name + '」。');
+  }
+}
 async function openShare(id){
   const g = GH(), s = g.getStore().sets.find(x => x.id === id); if(!s) return;
   if(isCollab(s) && !s.collab.owner){
@@ -362,11 +430,11 @@ async function openShare(id){
       radio('public', '公開到題庫廣場', '所有登入的老師都能搜尋、複製。') +
     '</fieldset>' +
     '<div class="cloud-emails"' + (sh.mode === 'people' ? '' : ' hidden') + '><label for="cloud-em">對方的 Gmail（可以輸入好幾個，用空白或逗號分開）</label>' +
-      '<textarea id="cloud-em" rows="3" placeholder="例如：teacher.wang@gmail.com">' + esc((sh.emails || []).join('\n')) + '</textarea></div>' +
+      '<textarea id="cloud-em" rows="3" placeholder="例如：teacher.wang@gmail.com">' + esc((sh.emails || []).join('\n')) + '</textarea>' + grpBar('cloud-em') + '</div>' +
     '<label class="cloud-check"' + ((sh.mode || 'private') === 'private' ? ' hidden' : '') + '><input type="checkbox" id="cloud-ok"' + (sh.mode && sh.mode !== 'private' ? ' checked' : '') + '><span>我確認題目和圖片裡<b>沒有學生的臉、姓名或其他個人資料</b>，也沒有侵犯別人的著作權。</span></label>' +
     '<p class="cloud-note">別的老師只能「複製一份」去用，不會改到您的題庫。您之後修改題庫，分享出去的版本也會跟著更新。</p>' +
     '<fieldset class="cloud-modes"><legend>共同編輯（選填）</legend><label for="cloud-co">可以一起修改這份題庫的老師 Gmail（最多 ' + COLLAB_MAX + ' 位，用空白或逗號分開）</label>' +
-      '<textarea id="cloud-co" rows="2" placeholder="例如：teacher.lin@gmail.com">' + esc(((s.collab && s.collab.editors) || []).join('\n')) + '</textarea>' +
+      '<textarea id="cloud-co" rows="2" placeholder="例如：teacher.lin@gmail.com">' + esc(((s.collab && s.collab.editors) || []).join('\n')) + '</textarea>' + grpBar('cloud-co') +
       '<small class="cloud-note">共編老師登入後，「我的題庫」會出現同一份題庫，大家改的都是同一份。題庫裡的老師錄音只存在錄音的那台裝置。</small></fieldset>' +
     '<p class="cloud-msg" role="status"></p>' +
     '<div class="row-actions"><button class="btn" data-cloud="close">取消</button><button class="btn primary" data-cloud="share-save" data-id="' + esc(id) + '">儲存分享設定</button></div>');
@@ -782,6 +850,7 @@ function kidClick(a, b){
 }
 function onShareClick(a, b){
   if(/^kid/.test(a)){ kidClick(a, b); return; }
+  if(/^grp-/.test(a)){ grpClick(a, b); return; }
   const id = b.dataset.id;
   if(a === 'share') openShare(id);
   else if(a === 'share-save') saveShare(id);
