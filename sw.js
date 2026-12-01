@@ -1,6 +1,6 @@
 // 步步學的離線功能：網頁本身「先上網拿最新版，沒網路就用上次存的」；
 // 字型、描字資料、Firebase 程式「先用存好的，背景再更新」。雲端資料庫的連線不經過這裡。
-const VER = 'gh-v9';
+const VER = 'gh-v10';
 const CORE = ['./', 'index.html', 'cloud.js', 'firebase-config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'lib/qrcode.js'];
 const STATIC_HOSTS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
