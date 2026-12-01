@@ -704,7 +704,7 @@ details.lv{vertical-align:top}details.lv summary{cursor:pointer;list-style:none;
   .play .opt.tf-btn{flex-direction:row;font-size:calc(clamp(32px,7vh,64px) * var(--scale));padding-block:6px}
   .play .opt.tf-btn .sym{width:1.2em;height:1.2em}
 }
-/* 圖解標示：底圖在左（直放時在上），名稱在右；先點名稱，再點圖上的圓圈 */
+/* 圖解標示：底圖在左（直放時在上），名稱在右；先點名稱，再點圖上對的位置（位置不畫圓圈，免得擋住圖） */
 .l-stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(200px,24vw,340px);grid-template-rows:minmax(0,1fr);gap:clamp(14px,2.4vmin,30px);min-height:0}
 .l-wrap{position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
 .l-fig{--fw:600px;--sd:calc(clamp(44px, calc(var(--fw) * .082), 78px) * var(--scale));position:relative;flex:none;width:100%;aspect-ratio:4 / 3;border-radius:18px;outline:4px solid var(--line);background:#fff;box-shadow:0 8px 0 4px var(--line);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -714,6 +714,9 @@ details.lv{vertical-align:top}details.lv summary{cursor:pointer;list-style:none;
 .l-ring::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#1D4ED8;box-shadow:0 0 0 2px #fff}
 .l-fig.ready .l-spot:not(.done) .l-ring{border-style:solid;background:rgba(219,229,251,.3)}
 .l-spot.done{width:auto;height:auto;z-index:3;cursor:default}
+/* 還沒放好的位置看不到，點圖時找最近的位置；鍵盤移到位置或「在這裡」提示時才畫出圓圈 */
+.l-spot:not(.done){pointer-events:none}
+.l-spot:not(.done):not(.is-reveal):not(:focus-visible) .l-ring{opacity:0}
 .l-chip{display:inline-flex;align-items:center;gap:.25em;padding:2px 14px;border-radius:14px;background:#CCFBF1;border:4px solid #0A6E66;color:#0F172A;font-family:var(--font-q);font-weight:700;font-size:calc(clamp(18px, calc(var(--fw) * .04), 40px) * var(--scale));line-height:1.3;white-space:nowrap;box-shadow:0 3px 0 #0A6E66}
 .l-chip .pic{font-size:1.1em;line-height:1}
 .l-chip img.pic{height:1.4em;width:auto;border-radius:6px}
@@ -1801,7 +1804,7 @@ const DIAGRAMS = {
     '<path d="M400 268Q470 198 556 238Q482 302 400 268Z" fill="#5DAA3E" stroke="#3E8E2F" stroke-width="5"/>'+
     '<g fill="#F472B6" stroke="#DB2777" stroke-width="5"><circle cx="455" cy="120" r="42"/><circle cx="427" cy="168" r="42"/><circle cx="373" cy="168" r="42"/><circle cx="345" cy="120" r="42"/><circle cx="373" cy="72" r="42"/><circle cx="427" cy="72" r="42"/></g>'+
     '<circle cx="400" cy="120" r="34" fill="#FCD34D" stroke="#D97706" stroke-width="5"/>'),
-    pts:[['花',50,20],['葉子',38.5,49],['莖',50,61],['根',50,84.5]]},
+    pts:[['花',50,20],['葉子',38.5,49,[[59.8,41.7]]],['莖',50,61],['根',50,84.5,[[41,84],[58,84]]]]},
   insect: {name:'昆蟲', title:'昆蟲的身體', alias:['昆蟲','昆蟲的身體'], svg: DG('#FFFBEA',
     '<rect y="500" width="800" height="100" fill="#DCEFC8"/>'+
     '<g stroke="#3F3F46" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M352 330L300 420L262 478"/><path d="M386 336L396 432L378 492"/><path d="M420 330L482 420L524 476"/>'+
@@ -1809,7 +1812,7 @@ const DIAGRAMS = {
     '<ellipse cx="592" cy="300" rx="126" ry="88" fill="#B45309" stroke="#78350F" stroke-width="6"/><path d="M560 216Q540 300 560 384M630 220Q612 300 630 380" stroke="#78350F" stroke-width="5" fill="none"/>'+
     '<ellipse cx="386" cy="300" rx="72" ry="56" fill="#D97706" stroke="#78350F" stroke-width="6"/>'+
     '<circle cx="240" cy="292" r="62" fill="#F59E0B" stroke="#78350F" stroke-width="6"/><circle cx="212" cy="276" r="14" fill="#1F2937"/>'),
-    pts:[['頭',30.5,51.5],['胸',48.2,50],['腹',75,50],['觸角',23,23],['腳',49.5,72.5]]},
+    pts:[['頭',30.5,51.5],['胸',48.2,50],['腹',75,50],['觸角',23,23,[[18.5,21],[27.5,19]]],['腳',49.5,72.5,[[37.5,70],[60.3,70]]]]},
   face: {name:'臉', title:'我的臉', alias:['臉','我的臉','臉部','五官','face','my face'], svg: DG('#FFF7F0',
     '<g fill="#F8C9A0" stroke="#C08457" stroke-width="5"><ellipse cx="208" cy="336" rx="38" ry="58"/><ellipse cx="592" cy="336" rx="38" ry="58"/><ellipse cx="400" cy="330" rx="186" ry="214"/></g>'+
     '<path d="M216 304Q196 116 400 104Q604 116 584 304Q562 200 400 190Q238 200 216 304Z" fill="#3F2A1D"/>'+
@@ -1818,7 +1821,7 @@ const DIAGRAMS = {
     '<path d="M400 330Q382 382 398 394Q414 396 422 386" stroke="#C08457" stroke-width="6" stroke-linecap="round" fill="none"/>'+
     '<circle cx="296" cy="402" r="24" fill="#FDA4AF" opacity=".6"/><circle cx="504" cy="402" r="24" fill="#FDA4AF" opacity=".6"/>'+
     '<path d="M338 440Q400 506 462 440Z" fill="#DC2626" stroke="#991B1B" stroke-width="4" stroke-linejoin="round"/>'),
-    pts:[['頭髮',50,25],['眼睛',40.6,50.3],['耳朵',74.6,56],['鼻子',50,61.7],['嘴巴',50,77.5]]},
+    pts:[['頭髮',50,25],['眼睛',40.6,50.3,[[59.4,50.3]]],['耳朵',74.6,56,[[26,56]]],['鼻子',50,61.7],['嘴巴',50,77.5]]},
   house: {name:'房子', title:'找一找形狀', alias:['房子','形狀','找一找形狀','房子裡的形狀'], svg: DG('#EAF4FF',
     '<rect y="520" width="800" height="80" fill="#A7D98B"/><circle cx="670" cy="110" r="52" fill="#FCD34D" stroke="#F59E0B" stroke-width="6"/>'+
     '<rect x="230" y="270" width="340" height="250" fill="#FDE7C8" stroke="#B45309" stroke-width="6"/>'+
@@ -1854,6 +1857,12 @@ function diagramSrc(img){
   return /^data:image\//.test(img||'') ? img : '';
 }
 const lp = (text, x, y, image) => ({id:uid(), text, image:image||'', x, y});
+// 內建底圖上成對的部位（兩隻耳朵、兩隻眼睛、兩片葉子……）：點另一邊也算對。用位置對回內建圖，舊題庫和改過名稱（例如英文）的標示也適用
+function labelAlt(m, p){
+  const k = (/^@d:(\w+)$/.exec(m.image||'')||[])[1], d = k && DIAGRAMS[k]; if(!d) return [];
+  const q = d.pts.find(a => Math.abs(a[1] - p.x) < .6 && Math.abs(a[2] - p.y) < .6);
+  return q && q[3] ? q[3].map(a => ({x:a[0], y:a[1]})) : [];
+}
 function diagramMap(k, name, texts){
   const d = DIAGRAMS[k];
   return {id:uid(), name: name || d.title, image:'@d:'+k, w:800, h:600, pts: d.pts.map((p,i) => lp(texts ? texts[i] : p[0], p[1], p[2]))};
@@ -3864,7 +3873,7 @@ function startLabel(set){
   const per = [3,4,5].includes(parseInt(store.settings.labelN, 10)) ? parseInt(store.settings.labelN, 10) : 5;
   const pages = [];
   maps.forEach(m => {
-    let pts = labelPts(m).map(p => ({id:p.id, text:p.text, image:p.image, x:p.x, y:p.y}));
+    let pts = labelPts(m).map(p => ({id:p.id, text:p.text, image:p.image, x:p.x, y:p.y, alt:labelAlt(m, p)}));
     if(store.settings.shuffle) pts = shuffle(pts);
     const np = Math.ceil(pts.length / per); let k = 0; const done = [];
     for(let p=0;p<np;p++){
@@ -3900,14 +3909,14 @@ function lChip(p, old){
   return '<span class="l-chip'+(old?' old':'')+'">'+pic(p.image,'pic')+(t?'<span class="label">'+zyHTML(t)+'</span>':'')+'</span>';
 }
 function lSpotHTML(i){
-  const p = play.qs[play.idx].pts[i], on = play.placed.has(i);
-  return '<button class="l-spot'+(on?' done':'')+'" data-act="l-spot" data-i="'+i+'" style="left:'+p.x+'%;top:'+p.y+'%" aria-label="'+(on ? '已經放好：'+esc(lName(p)) : '圖上的第'+(i+1)+'個位置')+'">'+
+  const p = play.qs[play.idx].pts[i], on = play.placed.has(i), at = (on && p.at) || p;
+  return '<button class="l-spot'+(on?' done':'')+'" data-act="l-spot" data-i="'+i+'" style="left:'+at.x+'%;top:'+at.y+'%" aria-label="'+(on ? '已經放好：'+esc(lName(p)) : '圖上的第'+(i+1)+'個位置')+'">'+
     '<span class="badge" hidden></span>'+(on ? lChip(p) : '<span class="l-ring" aria-hidden="true"></span>')+'</button>';
 }
 function renderLabel(){
   const page = play.qs[play.idx], n = page.pts.length, m = page.map;
   const title = m.name || '把名稱放到圖上對的位置';
-  const prev = page.prev.map(p => '<span class="l-old" style="left:'+p.x+'%;top:'+p.y+'%" aria-hidden="true">'+lChip(p, true)+'</span>').join('');
+  const prev = page.prev.map(p => '<span class="l-old" style="left:'+(p.at||p).x+'%;top:'+(p.at||p).y+'%" aria-hidden="true">'+lChip(p, true)+'</span>').join('');
   app.innerHTML = '<div class="screen play label">'+playTop()+
     '<section class="question"><h2 class="q-text" id="q-text" aria-label="'+esc(plain(title))+'">'+zyHTML(title)+'</h2></section>'+
     '<div class="feedback" id="feedback" aria-live="polite"></div>'+
@@ -3936,27 +3945,29 @@ function tapLabel(i){
   labelSelect(i);
   const t = lName(play.qs[play.idx].pts[i]); if(t && canSpeak()) speak(t); else stopSpeech();
 }
-function tapSpot(j){
+function tapSpot(j, pos){
   if(play.solved) return;
   const page = play.qs[play.idx];
   if(play.placed.has(j)){ const t = lName(page.pts[j]); if(t && canSpeak()) speak(t); return; }
   if(play.sel === null){ feedback('hint', I.hand, '先點一個名稱，再點圖上的位置。'); speak('先點一個名稱，再點圖上的位置。'); return; }
-  checkLabel(play.sel, j);
+  checkLabel(play.sel, j, pos);
 }
-// 點在圖上沒有點到圓圈時，找最近的空位置（靠近就算點到）
+// 點圖時找最近的空位置（成對的部位兩邊都算），在觸控範圍內就算點到
 function tapFig(e){
   if(play.solved) return;
   const f = document.getElementById('l-fig'); if(!f) return;
   const r = f.getBoundingClientRect(), page = play.qs[play.idx];
-  let best = -1, bd = Infinity;
+  let best = -1, bp = null, bd = Infinity;
   page.pts.forEach((p,i) => {
     if(play.placed.has(i)) return;
-    const dx = r.left + r.width*p.x/100 - e.clientX, dy = r.top + r.height*p.y/100 - e.clientY, d = Math.hypot(dx, dy);
-    if(d < bd){ bd = d; best = i; }
+    [p].concat(p.alt || []).forEach((q, a) => {
+      const d = Math.hypot(r.left + r.width*q.x/100 - e.clientX, r.top + r.height*q.y/100 - e.clientY);
+      if(d < bd){ bd = d; best = i; bp = a ? q : null; }
+    });
   });
-  const near = Math.max(70, Math.min(r.width, r.height) * .14);
-  if(best >= 0 && bd <= near){ tapSpot(best); return; }
-  const msg = play.sel === null ? '先點一個名稱，再點圖上的圓圈。' : '點圖上的圓圈，把名稱放上去。';
+  const near = Math.max(84, Math.min(r.width, r.height) * .17);
+  if(best >= 0 && bd <= near){ tapSpot(best, bp); return; }
+  const msg = play.sel === null ? '先點一個名稱，再點圖上的位置。' : '點圖上對的位置，把名稱放上去。';
   feedback('hint', I.hand, msg); if(store.settings.hintRead) speak(msg); else stopSpeech();
 }
 function lFly(lab, spot, done){
@@ -3975,7 +3986,7 @@ function lClearMarks(){
   app.querySelectorAll('.l-spot.got-ok .badge').forEach(x => { x.hidden = true; });
 }
 function lUnreveal(){ if(play.reveal !== null){ const rv = lSpot(play.reveal); if(rv){ rv.classList.remove('is-reveal'); rv.querySelector('.badge').hidden = true; } play.reveal = null; } }
-function checkLabel(i, j){
+function checkLabel(i, j, pos){
   const page = play.qs[play.idx], p = page.pts[i], s = page.pts[j];
   const lab = lLab(i), spot = lSpot(j); if(!lab || !spot) return;
   lClearMarks();
@@ -3984,6 +3995,7 @@ function checkLabel(i, j){
   const same = j === i || (!!nm && lName(s) === nm && !p.image === !s.image && (p.image||'') === (s.image||''));
   if(same){
     const k = j;
+    if(pos){ s.at = pos; spot.style.left = pos.x+'%'; spot.style.top = pos.y+'%'; }
     play.placed.add(k); play.used.add(i);
     const tries = play.tries[i];
     play.log.push({q:nm || '圖片名稱', tries:tries+1, level: tries >= 2 ? 3 : tries});
@@ -4024,7 +4036,7 @@ function checkLabel(i, j){
     const same2 = page.pts.map((_,x) => x).filter(x => !play.placed.has(x) && (x === i || (nm && lName(page.pts[x]) === nm)));
     const ri = same2.includes(i) ? i : same2[0];
     play.reveal = ri; const rs = lSpot(ri); if(rs){ rs.classList.add('is-reveal'); setBadge(rs, I.hand+'在這裡'); }
-    const msg = (nm ? '「'+nm+'」' : '這個名稱')+'在發亮的圓圈，點點看。';
+    const msg = (nm ? '「'+nm+'」' : '這個名稱')+'在發亮的圓圈這裡，點點看。';
     feedback('hint', I.hand, msg); speak(msg.replace(/[「」]/g,''));
   } else {
     const msg = (nm ? '「'+nm+'」' : '這個名稱')+'不在這裡，再想一想。';
@@ -4033,7 +4045,7 @@ function checkLabel(i, j){
   }
   labelSelect(i);
 }
-// 依畫面大小算出底圖的寬高（保持比例），圓圈和名稱都用百分比放在圖上
+// 依畫面大小算出底圖的寬高（保持比例），位置和名稱都用百分比放在圖上
 function labelLayout(){
   const wrap = document.getElementById('l-wrap'), fig = document.getElementById('l-fig'); if(!wrap || !fig) return;
   const page = play && play.qs[play.idx]; if(!page) return;
@@ -7386,7 +7398,7 @@ function labelEdHTML(set){
     '<div><button class="btn secondary" data-act="l-init">＋ 加入標示資料</button></div></section>';
   return '<section class="q-card label-ed" id="label-ed"><header><h3>'+gameIcon('label')+' 標示資料 <small>（給「圖解標示」用）</small></h3>'+
       '<div class="acts"><button class="btn small danger" data-act="l-remove" data-confirm="確定移除標示資料？">移除標示資料</button></div></header>'+
-    '<p class="note">步驟：1．選一張底圖。2．點圖上的位置，寫上名稱。學生玩的時候，先點名稱，再點圖上的圓圈。圖上的位置相隔遠一點，學生比較好點。</p>'+
+    '<p class="note">步驟：1．選一張底圖。2．點圖上的位置，寫上名稱。學生玩的時候，先點名稱，再點圖上對的位置（圖上不會畫圓圈，點在位置附近就算）。圖上的位置相隔遠一點，學生比較好點。</p>'+
     set.label.maps.map((m,mi) => labelMapHTML(set, m, mi)).join('')+
     (set.label.maps.length < LABEL_MAPS ? '<div><button class="btn small" data-act="l-add-map">＋ 新增一張圖</button></div>' : '')+
     '<div class="lwarn">'+labelWarnHTML(set)+'</div></section>';
