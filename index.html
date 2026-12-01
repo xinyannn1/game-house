@@ -5893,15 +5893,16 @@ const EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const boxAnsText = it => plain(it.ans || '') || (it.ansImg === '@ok' ? '對' : it.ansImg === '@no' ? '不對' : '');
 const bxSay = (act, label) => canSpeak() ? '<button class="say bx-say" data-act="'+act+'" aria-label="'+esc(label)+'">'+I.speaker+'</button>' : '';
 function boxPopHTML(){
-  // 作答流程：(1)「提示」顯示提示 →(2)「看答案」→(3)「答對了」播放動畫與慶祝音效；沒有提示或答案的卡片就不出現那個按鈕
+  // 作答流程：(1)「提示」顯示提示 →(2)「看答案」→(3)「答對了」播放動畫與慶祝音效 →(4)「完成」關上卡片
+  // 沒有提示或答案的卡片就不出現那個按鈕；最後一個按鈕一律是「完成」
   const it = play.qs[play.cur], has = !!(it.ans || it.ansImg), shown = has && (play.ans || play.review), hintOn = !!it.hint && (play.hint || play.review);
-  const acts = play.review ? '<button class="btn big primary" data-act="bx-close">'+I.check+'好了</button>' :
+  const acts = play.review || play.yay ? '<button class="btn big primary" data-act="bx-close">'+I.check+'完成</button>' :
     (it.hint && !play.hint ? '<button class="btn big secondary" data-act="bx-hint">'+I.bulb+'提示</button>' : '')+
     (has && !play.ans ? '<button class="btn big secondary" data-act="bx-show">'+EYE_ICON+'看答案</button>' : '')+
-    '<button class="btn big primary" data-act="bx-right">'+I.star+(has ? '答對了' : '說完了')+'</button>';
+    '<button class="btn big primary" data-act="bx-right">'+I.star+'答對了</button>';
   return '<div class="modal-back bx-back" id="bx-pop">'+
     '<div class="modal bx-card" role="dialog" aria-modal="true" aria-labelledby="bx-title">'+
-    '<button class="btn ghost bx-x" data-act="bx-close">'+I.x+(play.review || shown ? '關閉' : '放回去')+'</button>'+
+    '<button class="btn ghost bx-x" data-act="bx-close">'+I.x+(play.review || shown || play.yay ? '關閉' : '放回去')+'</button>'+
     '<span class="bx-num">第 '+(play.cur+1)+' 張</span>'+
     (play.who && !play.review ? '<p class="bx-who">'+zyHTML('輪到')+' <b>'+esc(play.who)+'</b></p>' : '')+
     (it.image ? '<div class="bx-picbox">'+pic(it.image,'bx-pic')+'</div>' : '')+
@@ -5923,7 +5924,7 @@ function namePopHTML(){
 function popFocus(sel){ const p = document.getElementById('bx-pop'); if(!p) return; const b = p.querySelector(sel || '.bx-acts .btn.primary') || p.querySelector('.btn'); if(b) try{ b.focus({preventScroll:true}); }catch(e){} }
 function openCard(i){
   if(!play || play.game !== 'box') return;
-  play.cur = i; play.ans = false; play.hint = false; play.review = play.done.has(i);
+  play.cur = i; play.ans = false; play.hint = false; play.yay = false; play.review = play.done.has(i);
   const old = document.getElementById('bx-pop'); if(old) old.remove();
   app.insertAdjacentHTML('beforeend', boxPopHTML());
   popFocus();
@@ -5959,7 +5960,7 @@ function boxShow(){
 }
 function boxRight(quiet){
   if(!play || play.cur < 0) return;
-  if(play.review){ boxClose(); return; }
+  if(play.review || play.yay){ boxClose(); return; }
   const i = play.cur, it = play.qs[i], has = !!(it.ans || it.ansImg), seen = play.ans;
   play.done.add(i);
   // 紀錄：自己答出來＝0，看了提示＝1，看了答案＝3
@@ -5968,19 +5969,20 @@ function boxRight(quiet){
   const p = document.getElementById('bx-pop');
   if(quiet){ play.cur = -1; renderBox(); boxFocus(); return; }
   const msg = has ? '答對了！你好棒！' : '說得很好！';
+  // 慶祝：彩帶動畫＋慶祝音效（音效跟著「答對音效」設定）；卡片留著，按「完成」才關上
+  play.yay = true;
+  if(p) p.outerHTML = boxPopHTML();
   const fb = document.getElementById('bx-fb');
   if(fb) fb.innerHTML = '<span class="bubble good">'+I.check+'<span class="msg">'+zyHTML(msg)+'</span></span>';
-  if(p) p.querySelectorAll('.bx-acts .btn, .bx-x').forEach(b => b.setAttribute('aria-disabled','true'));
-  // 慶祝：彩帶動畫＋慶祝音效（音效跟著「答對音效」設定）
   speak(msg); fanfare(); confetti();
-  const card = p && p.querySelector('.bx-card'); if(card){ card.classList.add('bx-yay'); burst(card); }
-  play.spin = true;
-  setTimeout(() => { if(!play || play.game !== 'box') return; play.spin = false; play.cur = -1; renderBox(); boxFocus(); }, reduced() ? 1000 : 2200);
+  const card = document.querySelector('#bx-pop .bx-card'); if(card){ card.classList.add('bx-yay'); burst(card); }
+  popFocus();
 }
 function boxClose(){
   if(!play || play.game !== 'box' || play.spin) return;
   if(play.namePop >= 0){ play.namePop = -1; renderBox(); boxFocus(); return; }
   if(play.cur < 0) return;
+  if(play.yay){ play.yay = false; play.cur = -1; renderBox(); boxFocus(); return; }
   // 看過答案就算完成；還沒看答案就「放回去」，盒子關起來，轉盤也還會轉到它
   if(play.ans && !play.review){ boxRight(true); return; }
   play.cur = -1; stopSpeech(); renderBox(); boxFocus();
