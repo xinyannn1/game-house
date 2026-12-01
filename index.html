@@ -6991,21 +6991,21 @@ function enterTeacher(){
   ui.unlocked = true; ui.screen = 'teacher'; render(); window.scrollTo(0,0);
 }
 function gateModal(){
-  closeModal();
+  closeModal(); gateTaps = [];
   const pin = store.settings.gate === 'pin' && pinOK();
   const back = document.createElement('div'); back.className = 'modal-back'; back.id = 'modal-back';
   back.innerHTML = '<div class="modal quick gate" role="dialog" aria-modal="true" aria-labelledby="gate-title"><h2 id="gate-title">老師專區</h2>'+
     (pin ? '<p>請老師輸入密碼。</p><input type="password" inputmode="numeric" autocomplete="off" maxlength="6" id="gate-pin" aria-label="老師密碼">'+
       '<p class="gate-msg" id="gate-msg" role="status"></p>'+
       '<div class="row-actions"><button class="btn secondary" data-act="modal-close">取消</button><button class="btn primary" data-act="gate-pin">進入</button></div>'+
-      '<details class="gate-forgot"><summary>忘記密碼</summary><p>按住下面的按鈕 10 秒就能進入，進去後可以到「顯示設定」重新設定密碼。</p>'+gateHoldBtn(GATE_FORGOT_MS, '按住 10 秒')+'</details>'
-    : '<p>請老師按住下面的按鈕 2 秒。</p>'+gateHoldBtn(GATE_MS, '按住 2 秒進入')+
+      '<details class="gate-forgot"><summary>忘記密碼</summary><p>按住下面的按鈕 10 秒（或快速連點 15 下）就能進入，進去後可以到「顯示設定」重新設定密碼。</p>'+gateHoldBtn(GATE_FORGOT_MS, '按住 10 秒', 15)+'</details>'
+    : '<p>請老師按住下面的按鈕 2 秒，或快速連點 5 下。</p>'+gateHoldBtn(GATE_MS, '按住 2 秒進入')+
       '<div class="row-actions"><button class="btn secondary" data-act="modal-close">取消</button></div>')+
     '</div>';
   app.appendChild(back);
   const f = back.querySelector(pin ? '#gate-pin' : '.gate-hold'); if(f) f.focus();
 }
-const gateHoldBtn = (ms, label) => '<button type="button" class="btn gate-hold" data-ms="'+ms+'" style="--gate-ms:'+ms+'ms"><span class="gate-fill" aria-hidden="true"></span><span class="gate-t">'+label+'</span></button>';
+const gateHoldBtn = (ms, label, taps) => '<button type="button" class="btn gate-hold" data-ms="'+ms+'" data-taps="'+(taps||5)+'" style="--gate-ms:'+ms+'ms"><span class="gate-fill" aria-hidden="true"></span><span class="gate-t">'+label+'</span></button>';
 function gateCheckPin(){
   const el = document.getElementById('gate-pin'), msg = document.getElementById('gate-msg'); if(!el) return;
   if(el.value === String(store.settings.gatePin)) enterTeacher();
@@ -7021,8 +7021,26 @@ function gateStop(){
   if(gateT){ clearTimeout(gateT); gateT = null; }
   document.querySelectorAll('.gate-hold.holding').forEach(b => b.classList.remove('holding'));
 }
-document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.gate-hold'); if(b){ e.preventDefault(); gateStart(b); } });
-['pointerup', 'pointercancel', 'pointerleave'].forEach(t => document.addEventListener(t, e => { if(gateT && (t !== 'pointerleave' || (e.target.classList && e.target.classList.contains('gate-hold')))) gateStop(); }, true));
+// 按住：支援觸控筆、手指、滑鼠（舊瀏覽器沒有 pointer 事件時改用滑鼠與觸控事件）；手指稍微移動不會中斷
+const gateBtnOf = e => e.target && e.target.closest && e.target.closest('.gate-hold');
+if(window.PointerEvent){
+  document.addEventListener('pointerdown', e => { const b = gateBtnOf(e); if(b){ e.preventDefault(); gateStart(b); } });
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { if(gateT) gateStop(); }, true));
+} else {
+  document.addEventListener('mousedown', e => { const b = gateBtnOf(e); if(b){ e.preventDefault(); gateStart(b); } });
+  document.addEventListener('touchstart', e => { const b = gateBtnOf(e); if(b){ e.preventDefault(); gateStart(b); } }, {passive: false});
+  ['mouseup', 'touchend', 'touchcancel'].forEach(t => document.addEventListener(t, () => { if(gateT) gateStop(); }, true));
+}
+// 連點也可以進入（有些電子白板、觸控螢幕不支援長按）：1.5 秒內連點 data-taps 下
+let gateTaps = [];
+document.addEventListener('click', e => {
+  const b = gateBtnOf(e); if(!b) return;
+  const now = Date.now(), need = +b.dataset.taps || 5;
+  gateTaps = gateTaps.filter(t => now - t < 1500 * need / 5).concat(now);
+  const left = need - gateTaps.length, t = b.querySelector('.gate-t');
+  if(left <= 0){ gateTaps = []; gateStop(); enterTeacher(); return; }
+  if(t && gateTaps.length > 1) t.textContent = '再點 ' + left + ' 下';
+});
 document.addEventListener('keydown', e => {
   if(e.target && e.target.classList && e.target.classList.contains('gate-hold') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); if(!e.repeat) gateStart(e.target); }
   if(e.target && e.target.id === 'gate-pin' && e.key === 'Enter' && !e.isComposing){ e.preventDefault(); gateCheckPin(); }
@@ -7040,7 +7058,7 @@ function settingsHTML(){
       [['light','明亮'],['dark','黑暗'],['auto','跟隨裝置']].map(o => '<button data-act="set" data-k="theme" data-v="'+o[0]+'" aria-pressed="'+((s.theme||'auto')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>'+
     '<div class="toggle"><div><div class="t">首頁版面</div><div class="d">「左右兩欄」：左邊選遊戲、右邊選題庫，同一個畫面就能選好（直放的平板會上下排，選好遊戲自動捲到題庫）。「先選科目」：選科目 → 選遊戲（可選隨機遊戲）→ 選題庫，一個畫面只做一件事。</div></div><div class="seg">'+
       [['split','左右兩欄'],['step','先選科目']].map(o => '<button data-act="set" data-k="homeLayout" data-v="'+o[0]+'" aria-pressed="'+((s.homeLayout||'split')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>'+
-    '<div class="toggle"><div><div class="t">進入老師專區</div><div class="d">避免學生不小心進來改題目或刪題庫。「按住 2 秒」：要按住按鈕 2 秒才會進來；「輸入密碼」：要輸入老師自己設定的 4 到 6 位數字。密碼只存在這台裝置。</div>'+
+    '<div class="toggle"><div><div class="t">進入老師專區</div><div class="d">避免學生不小心進來改題目或刪題庫。「按住 2 秒」：要按住按鈕 2 秒（或快速連點 5 下）才會進來；「輸入密碼」：要輸入老師自己設定的 4 到 6 位數字。密碼只存在這台裝置。</div>'+
       (s.gate === 'pin' ? '<label class="field gate-pin-set"><span>老師密碼（4 到 6 位數字）</span><input type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-f="gatepin" value="'+esc(s.gatePin||'')+'" aria-label="老師密碼"></label><p class="note" id="pin-msg" role="status">'+(pinOK() ? '已設定。下次進入老師專區要輸入這組密碼。' : '請輸入 4 到 6 位數字；設定好之前，先用「按住 2 秒」。')+'</p>' : '')+
       '</div><div class="seg">'+
       [['hold','按住 2 秒'],['pin','輸入密碼'],['off','不用']].map(o => '<button data-act="set" data-k="gate" data-v="'+o[0]+'" aria-pressed="'+((s.gate||'hold')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>'+
