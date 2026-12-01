@@ -1645,7 +1645,7 @@ const qq = (text,image,hint,options,pair) => ({id:uid(),text,image:image||'',hin
 // 是非題：tf 是正確答案（true＝對）；options 留著，切回選擇題時不會遺失
 const qtf = (text,image,hint,ans) => ({id:uid(),kind:'tf',text,image:image||'',hint:hint||'',tf:!!ans,options:[o('','',1),o('',''),o('','')]});
 const isTF = q => q.kind === 'tf';
-function defaultSettings(){ return {size:'L',autoRead:true,hintRead:true,useRec:true,rate:'normal',sound:true,reduce:false,shuffle:true,matchN:'4',sortN:'4',optN:'all',memN:'grow',memPeek:'manual',memKind:'pair',labelN:'5',sentMode:'auto',sentFirst:'auto',boxN:'12',boxMode:'box',students:'',homeLayout:'split',gate:'hold',gatePin:'',optSpeak:true,zhuyin:true,theme:'auto',voice:'claude',cVoice:'buttery',dVoice:'female',fSubj:'全部',fBand:'全部',fTag:'全部',game:'pick'}; }
+function defaultSettings(){ return {size:'L',autoRead:true,hintRead:true,useRec:true,rate:'normal',sound:true,reduce:false,shuffle:true,matchN:'4',sortN:'4',optN:'all',memN:'grow',memPeek:'manual',memKind:'pair',labelN:'5',sentMode:'auto',sentFirst:'auto',boxN:'12',boxMode:'box',students:'',homeLayout:'split',gate:'off',gatePin:'',optSpeak:true,zhuyin:true,theme:'auto',voice:'claude',cVoice:'buttery',dVoice:'female',fSubj:'全部',fBand:'全部',fTag:'全部',game:'pick'}; }
 function sampleSets(){
   return [
     {id:uid(),name:'校園生活好習慣',subject:'社會',grade:'低年級',sample:true,questions:[
@@ -6984,7 +6984,8 @@ function refreshWarn(qi){
 /* 老師專區門禁：學生不容易誤入。預設按住 2 秒；也可以設定密碼 */
 const GATE_MS = 2000, GATE_FORGOT_MS = 10000;
 const pinOK = () => /^\d{4,6}$/.test(String(store.settings.gatePin || ''));
-const gateNeeded = () => !ui.unlocked && store.settings.gate !== 'off';
+// 2026-12-01 拿掉「按住 2 秒」（學校電腦按不了）；只有設定了密碼才要輸入
+const gateNeeded = () => !ui.unlocked && store.settings.gate === 'pin' && pinOK();
 function enterTeacher(){
   closeModal();
   if(ui.gateThen === 'kiosk-exit'){ ui.gateThen = null; kioskExit(); return; }
@@ -7058,10 +7059,10 @@ function settingsHTML(){
       [['light','明亮'],['dark','黑暗'],['auto','跟隨裝置']].map(o => '<button data-act="set" data-k="theme" data-v="'+o[0]+'" aria-pressed="'+((s.theme||'auto')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>'+
     '<div class="toggle"><div><div class="t">首頁版面</div><div class="d">「左右兩欄」：左邊選遊戲、右邊選題庫，同一個畫面就能選好（直放的平板會上下排，選好遊戲自動捲到題庫）。「先選科目」：選科目 → 選遊戲（可選隨機遊戲）→ 選題庫，一個畫面只做一件事。</div></div><div class="seg">'+
       [['split','左右兩欄'],['step','先選科目']].map(o => '<button data-act="set" data-k="homeLayout" data-v="'+o[0]+'" aria-pressed="'+((s.homeLayout||'split')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>'+
-    '<div class="toggle"><div><div class="t">進入老師專區</div><div class="d">避免學生不小心進來改題目或刪題庫。「按住 2 秒」：要按住按鈕 2 秒（或快速連點 5 下）才會進來；「輸入密碼」：要輸入老師自己設定的 4 到 6 位數字。密碼只存在這台裝置。</div>'+
-      (s.gate === 'pin' ? '<label class="field gate-pin-set"><span>老師密碼（4 到 6 位數字）</span><input type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-f="gatepin" value="'+esc(s.gatePin||'')+'" aria-label="老師密碼"></label><p class="note" id="pin-msg" role="status">'+(pinOK() ? '已設定。下次進入老師專區要輸入這組密碼。' : '請輸入 4 到 6 位數字；設定好之前，先用「按住 2 秒」。')+'</p>' : '')+
+    '<div class="toggle"><div><div class="t">進入老師專區</div><div class="d">預設「不用」，點「老師專區」就直接進來。想避免學生進來改題目，可以選「輸入密碼」：要輸入老師自己設定的 4 到 6 位數字。密碼只存在這台裝置。</div>'+
+      (s.gate === 'pin' ? '<label class="field gate-pin-set"><span>老師密碼（4 到 6 位數字）</span><input type="password" inputmode="numeric" autocomplete="off" maxlength="6" data-f="gatepin" value="'+esc(s.gatePin||'')+'" aria-label="老師密碼"></label><p class="note" id="pin-msg" role="status">'+(pinOK() ? '已設定。下次進入老師專區要輸入這組密碼。' : '請輸入 4 到 6 位數字；設定好之前，不用密碼也能進來。')+'</p>' : '')+
       '</div><div class="seg">'+
-      [['hold','按住 2 秒'],['pin','輸入密碼'],['off','不用']].map(o => '<button data-act="set" data-k="gate" data-v="'+o[0]+'" aria-pressed="'+((s.gate||'hold')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>'+
+      [['off','不用'],['pin','輸入密碼']].map(o => '<button data-act="set" data-k="gate" data-v="'+o[0]+'" aria-pressed="'+((s.gate === 'pin' ? 'pin' : 'off')===o[0])+'">'+o[1]+'</button>').join('')+'</div></div>'+
     tg('zhuyin','注音','在題目、選項和提示的國字右邊標上注音。破音字會依照常用詞語判斷，讀音不對時可在編輯題目時指定。')+
     tg('autoRead','自動朗讀題目','每一題出現時，自動唸出題目和選項。')+
     '<div class="toggle"><div><div class="t">朗讀速度</div><div class="d">「慢」適合剛開始練習聽題目的學生；「輕快」語速稍快，聽起來比較有精神。</div></div><div class="seg">'+
@@ -8242,7 +8243,7 @@ app.addEventListener('input', e => {
   if(f==='stu-name'){ const x = stuById(t.dataset.sid); if(x){ x.name = t.value.trim().slice(0, 12) || x.name; x.at = Date.now(); saveSoon(); } }
   else if(f==='stu-grp'){ const x = stuById(t.dataset.sid); if(x){ x.grp = t.value.trim().slice(0, 12); x.at = Date.now(); saveSoon(); } }
   else if(f==='cls-name'){ const c = clsById(t.dataset.c); if(c && t.value.trim()){ c.name = t.value.trim().slice(0, 16); c.at = Date.now(); saveSoon(); } }
-  if(f==='gatepin'){ const v = t.value.replace(/\D/g, '').slice(0, 6); if(v !== t.value) t.value = v; store.settings.gatePin = v; saveSoon(); const m = document.getElementById('pin-msg'); if(m) m.textContent = v.length >= 4 ? '已設定。下次進入老師專區要輸入這組密碼。' : '請輸入 4 到 6 位數字；設定好之前，先用「按住 2 秒」。'; }
+  if(f==='gatepin'){ const v = t.value.replace(/\D/g, '').slice(0, 6); if(v !== t.value) t.value = v; store.settings.gatePin = v; saveSoon(); const m = document.getElementById('pin-msg'); if(m) m.textContent = v.length >= 4 ? '已設定。下次進入老師專區要輸入這組密碼。' : '請輸入 4 到 6 位數字；設定好之前，不用密碼也能進來。'; }
   else if(f==='sname' && set){ set.name = t.value; saveSoon(); }
   else if(f==='qtext' && set){ set.questions[qi].text = t.value; saveSoon(); refreshWarn(qi); refreshZy(qi); }
   else if(f==='qhint' && set){ set.questions[qi].hint = t.value; saveSoon(); }
