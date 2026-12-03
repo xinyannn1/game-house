@@ -705,7 +705,7 @@ details.lv{vertical-align:top}details.lv summary{cursor:pointer;list-style:none;
   .play .opt.tf-btn .sym{width:1.2em;height:1.2em}
 }
 /* 圖解標示：底圖在左（直放時在上），名稱在右；先點名稱，再點圖上對的位置（位置不畫圓圈，免得擋住圖） */
-.l-stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(200px,24vw,340px);grid-template-rows:minmax(0,1fr);gap:clamp(14px,2.4vmin,30px);min-height:0}
+.l-stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,28vw,420px);grid-template-rows:minmax(0,1fr);gap:clamp(14px,2.4vmin,30px);min-height:0}
 .l-wrap{position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
 .l-fig{--fw:600px;--sd:calc(clamp(44px, calc(var(--fw) * .082), 78px) * var(--scale));position:relative;flex:none;width:100%;aspect-ratio:4 / 3;border-radius:18px;outline:4px solid var(--line);background:#fff;box-shadow:0 8px 0 4px var(--line);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .l-fig > img{position:absolute;inset:0;width:100%;height:100%;border-radius:18px;display:block;pointer-events:none;-webkit-user-drag:none}
@@ -731,10 +731,10 @@ details.lv{vertical-align:top}details.lv summary{cursor:pointer;list-style:none;
 .l-spot .badge{top:auto;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;z-index:4}
 .l-spot.is-reveal .badge{background:var(--accent);color:var(--on-accent);border:2px solid var(--accent-deep)}
 .l-pool{display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,1.8vmin,20px);min-height:0;min-width:0}
-.l-lab,.l-slot{flex:1 1 0;min-height:64px;max-height:150px;min-width:0;border-radius:22px}
+.l-lab,.l-slot{flex:1 1 0;min-height:64px;max-height:190px;min-width:0;border-radius:22px}
 .l-lab{position:relative;display:flex;align-items:center;justify-content:center;gap:.4em;padding:8px 14px;border:4px solid var(--line);background:var(--surface);box-shadow:0 5px 0 var(--line);text-align:center;transition:transform .15s, box-shadow .15s, border-color .2s, background .2s}
 .l-lab:active{transform:translateY(3px);box-shadow:0 2px 0 var(--line)}
-.l-lab .label{font-family:var(--font-q);font-weight:700;font-size:calc(clamp(26px,3.6vmin,46px) * var(--scale));line-height:1.3;max-width:100%;min-width:0;display:block}
+.l-lab .label{font-family:var(--font-q);font-weight:700;font-size:calc(clamp(28px,4.2vmin,54px) * var(--scale));line-height:1.3;max-width:100%;min-width:0;display:block}
 .l-lab .pic{font-size:calc(clamp(30px,4.4vmin,54px) * var(--scale));line-height:1;flex:none}
 .l-lab img.pic{height:1.3em;width:auto;border-radius:8px}
 .l-lab.sel{border-color:var(--primary);border-width:6px;background:var(--primary-soft);box-shadow:0 6px 0 var(--primary);transform:translateY(-4px)}
@@ -747,10 +747,23 @@ details.lv{vertical-align:top}details.lv summary{cursor:pointer;list-style:none;
 .l-lab.piconly img.pic{width:100%;height:100%;max-height:100%;object-fit:contain;border-radius:14px}
 .l-slot{border:3px dashed var(--line);opacity:.55}
 .l-spot .burst{z-index:6}
+/* 圖解標示：沒有下方按鈕列，提示泡泡和標題用同一行，空間都留給圖和名稱 */
+.screen.play.label{grid-template-rows:auto auto minmax(0,1fr)}
+.play.label > .question,.play.label > .feedback{grid-row:2;grid-column:1}
+.play.label > .l-stage{grid-row:3}
+.play.label > .feedback{min-height:0;z-index:5}
+.play.label:has(#feedback .bubble) > .question{visibility:hidden}
+.l-done-back{background:rgba(15,23,42,.35)}
+.l-done{width:min(100%,640px);align-items:center;text-align:center;border-color:var(--correct-deep);border-width:4px;animation:pop .45s ease-out}
+.l-done-ico{display:grid;place-items:center;width:clamp(72px,11vmin,104px);height:clamp(72px,11vmin,104px);border-radius:50%;background:var(--correct);color:var(--on-correct);box-shadow:0 5px 0 var(--correct-deep)}
+.l-done-ico svg{width:62%;height:62%}
+.modal.l-done h2{color:var(--ink);font-family:var(--font-q);font-size:calc(clamp(28px,4.4vmin,46px) * var(--scale));line-height:1.45}
+.l-done .btn{width:100%}
+@media (max-width:600px){ .play-top .l-read .qlabel{display:none} .play.label .play-top .top-actions{gap:8px} .play.label .play-top .top-actions .btn{padding-inline:12px;min-width:0} }
 @media (orientation:portrait){
-  .l-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .l-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center}
   .l-pool{flex-direction:row;flex-wrap:wrap}
-  .l-lab,.l-slot{flex:1 1 150px;max-height:none;min-height:clamp(72px,9vh,110px)}
+  .l-lab,.l-slot{flex:1 1 150px;max-height:none;min-height:clamp(80px,11vh,150px)}
   .l-lab.piconly,.l-pool:has(.l-lab.piconly) .l-slot{min-height:clamp(110px,16vh,200px)}
 }
 @media (min-width:601px){
@@ -860,6 +873,8 @@ details.lv{vertical-align:top}details.lv summary{cursor:pointer;list-style:none;
   .play .l-lab,.play .l-slot{flex:none;min-height:52px;height:auto;padding-block:2px}
   .play .l-lab .label{font-size:calc(24px * var(--scale))}
   .play .l-lab.piconly,.play .l-pool:has(.l-lab.piconly) .l-slot{height:96px}
+  .screen.play.label{grid-template-columns:minmax(0,1fr)}
+  .play.label > .feedback{right:0}
 }
 /* 句子排排看：上面是句子（空格），下面是詞卡；點詞卡就依序放進去 */
 .w-stage{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2.4vmin,30px);min-height:0}
@@ -2813,8 +2828,9 @@ function btnLabel(b){
   }
   if(pair){ const hadFocus = pair.contains(document.activeElement); pair.remove(); b.hidden = false; if(hadFocus) try{ b.focus({preventScroll:true}); }catch(e){} }
   b.hidden = false;
-  if(sp.btn !== b || sp.state === 'idle'){ b.innerHTML = I.speaker + idle; b.setAttribute('aria-pressed','false'); }
-  else { b.innerHTML = I.pause + '暫停'; b.setAttribute('aria-pressed','true'); }
+  const tx = t => b.classList.contains('l-read') ? '<span class="qlabel">'+t+'</span>' : t;
+  if(sp.btn !== b || sp.state === 'idle'){ b.innerHTML = I.speaker + tx(idle); b.setAttribute('aria-pressed','false'); }
+  else { b.innerHTML = I.pause + tx('暫停'); b.setAttribute('aria-pressed','true'); }
 }
 function lsGlow(){ const g = document.getElementById('ls-big'), rb = document.getElementById('read-btn'); if(g) g.classList.toggle('playing', !!rb && sp.btn === rb && sp.state === 'speaking'); }
 function setSp(st){ sp.state = st; btnLabel(sp.btn); if(st === 'idle'){ const b = sp.btn; sp.btn = null; sp.kind = null; btnLabel(b); } lsGlow(); }
@@ -3523,13 +3539,13 @@ function showConfirm(on){
   if(on){ const b = c.querySelector('[data-act="stay"].btn'); if(b) try{ b.focus(); }catch(e){} }
   else { const x = app.querySelector('[data-act="exit"]'); if(x) try{ x.focus({preventScroll:true}); }catch(e){} }
 }
-function playTop(){
+function playTop(extra){
   const total = play.qs.length;
   const bx = play.game === 'box';
   const dots = play.qs.map((_,i) => { const d = bx ? play.done.has(i) : i < play.idx, now = !bx && i === play.idx; return '<span class="dot '+(d?'done':(now?'now':''))+'">'+(d?I.star:'')+'</span>'; }).join('');
   return '<header class="play-top"><button class="btn ghost" data-act="exit">'+I.x+'離開</button>'+
     '<div class="progress"><span>'+(bx ? '完成 '+play.done.size+' 張／共 '+total+' 張' : '第 '+(play.idx+1)+' '+playUnit()+'／共 '+total+' '+playUnit())+'</span><span class="dots" aria-hidden="true">'+dots+'</span></div>'+
-    '<div class="top-actions"><button class="btn ghost" data-act="quick" aria-label="快速設定">'+I.gear+'<span class="qlabel">設定</span></button>'+
+    '<div class="top-actions">'+(extra||'')+'<button class="btn ghost" data-act="quick" aria-label="快速設定">'+I.gear+'<span class="qlabel">設定</span></button>'+
     (fsSupported()?'<button class="btn ghost fs" data-act="fullscreen" aria-label="'+(fsEl()?'離開全螢幕':'全螢幕')+'">'+I.full+'</button>':'')+'</div></header>'+
     confirmHTML();
 }
@@ -3928,7 +3944,8 @@ function renderLabel(){
   const page = play.qs[play.idx], n = page.pts.length, m = page.map;
   const title = m.name || '把名稱放到圖上對的位置';
   const prev = page.prev.map(p => '<span class="l-old" style="left:'+(p.at||p).x+'%;top:'+(p.at||p).y+'%" aria-hidden="true">'+lChip(p, true)+'</span>').join('');
-  app.innerHTML = '<div class="screen play label">'+playTop()+
+  const rd = canSpeak() ? '<button class="btn ghost l-read" data-act="read" id="read-btn" data-idle="聽說明" aria-label="聽說明" aria-pressed="false">'+I.speaker+'<span class="qlabel">聽說明</span></button>' : '';
+  app.innerHTML = '<div class="screen play label">'+playTop(rd)+
     '<section class="question"><h2 class="q-text" id="q-text" aria-label="'+esc(plain(title))+'">'+zyHTML(title)+'</h2></section>'+
     '<div class="feedback" id="feedback" aria-live="polite"></div>'+
     '<div class="l-stage" id="l-stage">'+
@@ -3936,10 +3953,25 @@ function renderLabel(){
         '<img src="'+diagramSrc(m.image)+'" alt="'+esc(plain(title))+'" draggable="false">'+prev+
         page.pts.map((_,i) => lSpotHTML(i)).join('')+'</div></div>'+
       '<div class="l-pool c'+n+'" role="group" aria-label="名稱">'+play.order.map(i => lLabHTML(i)).join('')+'</div></div>'+
-    playBottom({}, '聽說明', '下一頁')+'</div>';
+    (play.solved ? lDoneHTML() : '')+'</div>';
   labelSelect(play.sel);
   fitPlay();
   if(store.settings.autoRead && canSpeak()) playSrc({lines:labelLines()}, readBtn());
+}
+// 一頁標好了：彈出視窗，裡面就是「下一頁／完成」按鈕
+const lDoneMsg = () => play.idx === play.qs.length-1 ? '全部標好了！你好棒！' : '這一頁標好了！你好棒！';
+function lDoneHTML(){
+  const last = play.idx === play.qs.length-1;
+  return '<div class="modal-back l-done-back" id="l-done"><div class="modal l-done" role="dialog" aria-modal="true" aria-labelledby="l-done-t">'+
+    '<span class="l-done-ico" aria-hidden="true">'+I.check+'</span>'+
+    '<h2 id="l-done-t" aria-label="'+esc(plain(lDoneMsg()))+'">'+zyHTML(lDoneMsg())+'</h2>'+
+    '<button class="btn big primary" data-act="next" id="next-btn" aria-disabled="false">'+(last?'完成'+I.star:'下一頁'+I.next)+'</button></div></div>';
+}
+function lShowDone(){
+  if(document.getElementById('l-done')) return;
+  const scr = app.querySelector('.screen.play.label'); if(!scr) return;
+  scr.insertAdjacentHTML('beforeend', lDoneHTML());
+  const nb = document.getElementById('next-btn'); if(nb) try{ nb.focus({preventScroll:true}); }catch(e){}
 }
 const lLab = i => app.querySelector('.l-lab[data-i="'+i+'"]');
 const lSpot = i => app.querySelector('.l-spot[data-i="'+i+'"]');
@@ -4013,9 +4045,10 @@ function checkLabel(i, j, pos){
     lUnreveal();
     labelSelect(null);
     const all = play.placed.size === page.pts.length;
-    let msg = tries === 0 ? '答對了！你好棒！' : '答對了！';
-    if(all) msg = play.idx === play.qs.length-1 ? '全部標好了！你好棒！' : '這一頁標好了！你好棒！';
-    feedback('good', I.check, msg); speak(msg); chime();
+    const msg = all ? lDoneMsg() : tries === 0 ? '答對了！你好棒！' : '答對了！';
+    if(all){ const f = document.getElementById('feedback'); if(f) f.innerHTML = ''; }
+    else feedback('good', I.check, msg);
+    speak(msg); chime();
     lFly(lab, spot, () => {
       if(!play || play.game !== 'label' || play.qs[play.idx] !== page) return;
       const slot = document.createElement('div'); slot.className = 'l-slot'; slot.setAttribute('aria-hidden','true');
@@ -4025,7 +4058,7 @@ function checkLabel(i, j, pos){
       labelFit();
       if(all){
         play.solved = true;
-        const nb = document.getElementById('next-btn'); if(nb){ nb.setAttribute('aria-disabled','false'); setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50); }
+        setTimeout(() => { if(play && play.game === 'label' && play.qs[play.idx] === page && play.solved) lShowDone(); }, reduced() ? 0 : 650);
       } else {
         const left = page.pts.map((_,x) => x).filter(x => !play.used.has(x));
         if(left.length === 1) labelSelect(left[0]);
@@ -4061,7 +4094,8 @@ function labelLayout(){
   const wrap = document.getElementById('l-wrap'), fig = document.getElementById('l-fig'); if(!wrap || !fig) return;
   const page = play && play.qs[play.idx]; if(!page) return;
   const ar = page.map.h / page.map.w;
-  const phone = window.innerWidth <= 600;
+  const phone = window.innerWidth <= 600, stage = document.getElementById('l-stage');
+  if(stage){ stage.style.gridTemplateColumns = ''; stage.style.justifyContent = ''; }
   wrap.style.height = ''; fig.style.width = '0px'; fig.style.height = '0px';
   let W = wrap.clientWidth, H = wrap.clientHeight;
   if(shortLand()){ H = Math.min(W * ar, Math.max(180, window.innerHeight - wrap.getBoundingClientRect().top - window.scrollY - 14)); wrap.style.height = Math.round(H)+'px'; }
@@ -4069,6 +4103,9 @@ function labelLayout(){
   const fw = Math.max(120, Math.min(W, H / ar));
   fig.style.width = Math.round(fw)+'px'; fig.style.height = Math.round(fw * ar)+'px';
   fig.style.setProperty('--fw', Math.round(fw)+'px');
+  // 圖在左、名稱在右時，兩欄一起置中，中間不留空白
+  const cols = stage ? getComputedStyle(stage).gridTemplateColumns.split(' ').filter(Boolean) : [];
+  if(cols.length === 2 && fw < W - 2){ stage.style.gridTemplateColumns = Math.round(fw)+'px '+cols[1]; stage.style.justifyContent = 'center'; }
 }
 function labelFit(){
   const scr = app.querySelector('.screen.play.label'); if(!scr) return;
