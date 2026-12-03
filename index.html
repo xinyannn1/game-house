@@ -1434,6 +1434,8 @@ button.sp-slot{cursor:pointer}
   .tr-acts .btn{min-height:52px}
   .tr-side .play-bottom .btn.big{min-height:58px;padding-block:6px}
 }
+/* 沒有下方按鈕列時，右側題目與按鈕對齊描字框的中間 */
+@media (min-width:601px) and (min-height:501px){ .play.no-bottom .tr-side{justify-content:safe center} }
 @media (min-width:601px) and (max-height:640px){
   .play .tr-stage{min-height:0}
   .tr-tile{min-height:52px;min-width:52px;font-size:calc(30px * var(--scale))}
