@@ -278,6 +278,7 @@ button{cursor:pointer}
 
 /* 遊戲畫面 */
 .play{display:grid;grid-template-rows:auto auto auto 1fr auto;gap:clamp(10px,1.8vmin,22px)}
+.play.no-bottom{grid-template-rows:auto auto auto 1fr}
 .play-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .progress{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;font-weight:700;font-size:calc(clamp(18px,2.4vmin,26px) * var(--scale))}
 .dots{display:flex;gap:6px;flex-wrap:wrap}
@@ -753,13 +754,14 @@ details.lv{vertical-align:top}details.lv summary{cursor:pointer;list-style:none;
 .play.label > .l-stage{grid-row:3}
 .play.label > .feedback{min-height:0;z-index:5}
 .play.label:has(#feedback .bubble) > .question{visibility:hidden}
-.l-done-back{background:rgba(15,23,42,.35)}
-.l-done{width:min(100%,640px);align-items:center;text-align:center;border-color:var(--correct-deep);border-width:4px;animation:pop .45s ease-out}
-.l-done-ico{display:grid;place-items:center;width:clamp(72px,11vmin,104px);height:clamp(72px,11vmin,104px);border-radius:50%;background:var(--correct);color:var(--on-correct);box-shadow:0 5px 0 var(--correct-deep)}
-.l-done-ico svg{width:62%;height:62%}
-.modal.l-done h2{color:var(--ink);font-family:var(--font-q);font-size:calc(clamp(28px,4.4vmin,46px) * var(--scale));line-height:1.45}
-.l-done .btn{width:100%}
-@media (max-width:600px){ .play-top .l-read .qlabel{display:none} .play.label .play-top .top-actions{gap:8px} .play.label .play-top .top-actions .btn{padding-inline:12px;min-width:0} }
+.done-back{background:rgba(15,23,42,.35)}
+.done-box{width:min(100%,640px);align-items:center;text-align:center;border-color:var(--correct-deep);border-width:4px;animation:pop .45s ease-out}
+.done-ico{display:grid;place-items:center;width:clamp(72px,11vmin,104px);height:clamp(72px,11vmin,104px);border-radius:50%;background:var(--correct);color:var(--on-correct);box-shadow:0 5px 0 var(--correct-deep)}
+.done-ico svg{width:62%;height:62%}
+.modal.done-box h2{color:var(--ink);font-family:var(--font-q);font-size:calc(clamp(28px,4.4vmin,46px) * var(--scale));line-height:1.45}
+.done-box .btn{width:100%}
+@media (max-width:900px){ .play-top .top-read .qlabel{display:none} }
+@media (max-width:600px){ .play-top:has(.top-read) .top-actions{gap:8px} .play-top:has(.top-read) .top-actions .btn{padding-inline:12px;min-width:0} }
 @media (orientation:portrait){
   .l-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center}
   .l-pool{flex-direction:row;flex-wrap:wrap}
@@ -873,8 +875,8 @@ details.lv{vertical-align:top}details.lv summary{cursor:pointer;list-style:none;
   .play .l-lab,.play .l-slot{flex:none;min-height:52px;height:auto;padding-block:2px}
   .play .l-lab .label{font-size:calc(24px * var(--scale))}
   .play .l-lab.piconly,.play .l-pool:has(.l-lab.piconly) .l-slot{height:96px}
-  .screen.play.label{grid-template-columns:minmax(0,1fr)}
-  .play.label > .feedback{right:0}
+  .screen.play.no-bottom{grid-template-columns:minmax(0,1fr)}
+  .play.no-bottom > .feedback{right:0}
 }
 /* 句子排排看：上面是句子（空格），下面是詞卡；點詞卡就依序放進去 */
 .w-stage{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:clamp(14px,2.4vmin,30px);min-height:0}
@@ -1283,7 +1285,7 @@ button.sp-slot{cursor:pointer}
   .play.spot.diff .sp-slot{flex:1 1 0;max-width:none;min-height:48px}
 }
 @media (orientation:portrait){
-  .sp-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .sp-stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center}
   .sp-list{flex-direction:row;flex-wrap:wrap}
   .sp-slot{flex:1 1 150px;max-height:none;min-height:clamp(60px,7vh,96px)}
 }
@@ -1432,6 +1434,8 @@ button.sp-slot{cursor:pointer}
   .tr-acts .btn{min-height:52px}
   .tr-side .play-bottom .btn.big{min-height:58px;padding-block:6px}
 }
+/* 沒有下方按鈕列時，右側題目與按鈕對齊描字框的中間 */
+@media (min-width:601px) and (min-height:501px){ .play.no-bottom .tr-side{justify-content:safe center} }
 @media (min-width:601px) and (max-height:640px){
   .play .tr-stage{min-height:0}
   .tr-tile{min-height:52px;min-width:52px;font-size:calc(30px * var(--scale))}
@@ -2828,7 +2832,7 @@ function btnLabel(b){
   }
   if(pair){ const hadFocus = pair.contains(document.activeElement); pair.remove(); b.hidden = false; if(hadFocus) try{ b.focus({preventScroll:true}); }catch(e){} }
   b.hidden = false;
-  const tx = t => b.classList.contains('l-read') ? '<span class="qlabel">'+t+'</span>' : t;
+  const tx = t => b.classList.contains('top-read') ? '<span class="qlabel">'+t+'</span>' : t;
   if(sp.btn !== b || sp.state === 'idle'){ b.innerHTML = I.speaker + tx(idle); b.setAttribute('aria-pressed','false'); }
   else { b.innerHTML = I.pause + tx('暫停'); b.setAttribute('aria-pressed','true'); }
 }
@@ -3282,8 +3286,7 @@ function pickListen(i){
     chime(); burst(el); fitPlay();
     play.log.push({q: q.text || q.lword || (q.sfx ? '聲音：'+sfxName(q.sfx) : '聽音錄音')+(name ? '（'+name+'）' : ''), tries:play.wrong.size+1, level:play.level, n:play.opts.length});
     ladderStep(play.level);
-    const nb = document.getElementById('next-btn'); nb.setAttribute('aria-disabled','false');
-    setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50);
+    solvedUI();
     return;
   }
   play.wrong.add(i);
@@ -3593,8 +3596,7 @@ function pickTF(i){
     }
     chime(); burst(el);
     play.log.push({q:q.text, tries:play.wrong.size+1, level:play.level});
-    const nb = document.getElementById('next-btn'); nb.setAttribute('aria-disabled','false');
-    setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50);
+    solvedUI();
     return;
   }
   // 答錯：給提示（不扣分、沒有警示音），剩下的那個按鈕就是答案
@@ -3709,8 +3711,7 @@ function checkPair(li, r){
       play.solved = true;
       const msg = play.idx === play.qs.length-1 ? '全部連好了！你好棒！' : '這一頁連好了！你好棒！';
       feedback('good', I.check, msg); speak(msg);
-      const nb = document.getElementById('next-btn'); nb.setAttribute('aria-disabled','false');
-      setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50);
+      solvedUI(msg);
     } else { const msg = tries === 0 ? '答對了！你好棒！' : '答對了！'; feedback('good', I.check, msg); speak(msg); }
     return;
   }
@@ -3867,7 +3868,7 @@ function checkSort(i, k){
       bin.classList.add('got-ok'); setBadge(bin, I.check+'放好了'); burst(bin);
       if(all){
         play.solved = true;
-        const nb = document.getElementById('next-btn'); if(nb){ nb.setAttribute('aria-disabled','false'); setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50); }
+        solvedUI();
       } else {
         const left = page.map((_,j) => j).filter(j => !play.placed.has(j));
         if(left.length === 1) sortSelect(left[0]);
@@ -3944,8 +3945,7 @@ function renderLabel(){
   const page = play.qs[play.idx], n = page.pts.length, m = page.map;
   const title = m.name || '把名稱放到圖上對的位置';
   const prev = page.prev.map(p => '<span class="l-old" style="left:'+(p.at||p).x+'%;top:'+(p.at||p).y+'%" aria-hidden="true">'+lChip(p, true)+'</span>').join('');
-  const rd = canSpeak() ? '<button class="btn ghost l-read" data-act="read" id="read-btn" data-idle="聽說明" aria-label="聽說明" aria-pressed="false">'+I.speaker+'<span class="qlabel">聽說明</span></button>' : '';
-  app.innerHTML = '<div class="screen play label">'+playTop(rd)+
+  app.innerHTML = '<div class="screen play label">'+playTop()+
     '<section class="question"><h2 class="q-text" id="q-text" aria-label="'+esc(plain(title))+'">'+zyHTML(title)+'</h2></section>'+
     '<div class="feedback" id="feedback" aria-live="polite"></div>'+
     '<div class="l-stage" id="l-stage">'+
@@ -3953,26 +3953,12 @@ function renderLabel(){
         '<img src="'+diagramSrc(m.image)+'" alt="'+esc(plain(title))+'" draggable="false">'+prev+
         page.pts.map((_,i) => lSpotHTML(i)).join('')+'</div></div>'+
       '<div class="l-pool c'+n+'" role="group" aria-label="名稱">'+play.order.map(i => lLabHTML(i)).join('')+'</div></div>'+
-    (play.solved ? lDoneHTML() : '')+'</div>';
+    playBottom({}, '聽說明', '下一頁')+'</div>';
   labelSelect(play.sel);
   fitPlay();
   if(store.settings.autoRead && canSpeak()) playSrc({lines:labelLines()}, readBtn());
 }
-// 一頁標好了：彈出視窗，裡面就是「下一頁／完成」按鈕
 const lDoneMsg = () => play.idx === play.qs.length-1 ? '全部標好了！你好棒！' : '這一頁標好了！你好棒！';
-function lDoneHTML(){
-  const last = play.idx === play.qs.length-1;
-  return '<div class="modal-back l-done-back" id="l-done"><div class="modal l-done" role="dialog" aria-modal="true" aria-labelledby="l-done-t">'+
-    '<span class="l-done-ico" aria-hidden="true">'+I.check+'</span>'+
-    '<h2 id="l-done-t" aria-label="'+esc(plain(lDoneMsg()))+'">'+zyHTML(lDoneMsg())+'</h2>'+
-    '<button class="btn big primary" data-act="next" id="next-btn" aria-disabled="false">'+(last?'完成'+I.star:'下一頁'+I.next)+'</button></div></div>';
-}
-function lShowDone(){
-  if(document.getElementById('l-done')) return;
-  const scr = app.querySelector('.screen.play.label'); if(!scr) return;
-  scr.insertAdjacentHTML('beforeend', lDoneHTML());
-  const nb = document.getElementById('next-btn'); if(nb) try{ nb.focus({preventScroll:true}); }catch(e){}
-}
 const lLab = i => app.querySelector('.l-lab[data-i="'+i+'"]');
 const lSpot = i => app.querySelector('.l-spot[data-i="'+i+'"]');
 function labelSelect(i){
@@ -4058,7 +4044,7 @@ function checkLabel(i, j, pos){
       labelFit();
       if(all){
         play.solved = true;
-        setTimeout(() => { if(play && play.game === 'label' && play.qs[play.idx] === page && play.solved) lShowDone(); }, reduced() ? 0 : 650);
+        solvedUI(lDoneMsg(), 650);
       } else {
         const left = page.pts.map((_,x) => x).filter(x => !play.used.has(x));
         if(left.length === 1) labelSelect(left[0]);
@@ -4310,7 +4296,7 @@ function spotFound(i){
   if(lines.length && canSpeak()) speak(lines); else stopSpeech();
   if(all){
     app.querySelector('.screen.play').classList.add('solved');
-    const nb = document.getElementById('next-btn'); if(nb){ nb.setAttribute('aria-disabled','false'); setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(err){} }, 50); }
+    solvedUI(msg);
   }
 }
 // 點錯：不扣分、沒有警示音。點錯 2 次出現大一點的提示圈，4 次直接標出位置
@@ -4352,6 +4338,7 @@ function spotLayout(){
   const figs = [...wrap.querySelectorAll('.sp-fig')]; if(!figs.length) return;
   const page = play.qs[play.idx], ar = page.pic.h / page.pic.w, n = figs.length;
   const phone = window.innerWidth <= 600, gap = n > 1 ? (phone ? 10 : 16) : 0;
+  const stage = document.getElementById('sp-stage'); if(stage){ stage.style.gridTemplateColumns = ''; stage.style.justifyContent = ''; }
   wrap.style.height = ''; figs.forEach(f => { f.style.width = '0px'; f.style.height = '0px'; });
   let W = wrap.clientWidth, H = wrap.clientHeight, setH = false;
   if(shortLand()){ H = Math.max(180, window.innerHeight - wrap.getBoundingClientRect().top - window.scrollY - 14); setH = true; }
@@ -4361,6 +4348,9 @@ function spotLayout(){
   wrap.classList.toggle('stack', !side);
   figs.forEach(f => { f.style.width = fw+'px'; f.style.height = Math.round(fw * ar)+'px'; f.style.setProperty('--fw', fw+'px'); });
   if(setH) wrap.style.height = Math.round(side ? fw * ar : (fw * ar * n + gap*(n-1)))+'px';
+  // 圖在左、清單在右時，兩欄一起置中，中間不留空白
+  const used = side ? fw * n + gap * (n-1) : fw, cols = stage ? getComputedStyle(stage).gridTemplateColumns.split(' ').filter(Boolean) : [];
+  if(cols.length === 2 && used < W - 2){ stage.style.gridTemplateColumns = Math.ceil(used)+'px '+cols[1]; stage.style.justifyContent = 'center'; }
 }
 function spotFit(){
   const scr = app.querySelector('.screen.play.spot'); if(!scr) return;
@@ -4988,7 +4978,7 @@ function trGlyphDone(){
   speak(['寫好了！', q.say+'。']);
   chime(); if(box) burst(box);
   play.log.push({q:'描字：'+q.show, tries:1, level:play.level});
-  const nb = document.getElementById('next-btn'); if(nb){ nb.setAttribute('aria-disabled','false'); setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50); }
+  solvedUI();
 }
 // 回到已經寫好的畫面（例如改了設定、轉向後重畫）
 function trShowAll(){
@@ -5263,7 +5253,7 @@ function pzRefresh(q){
   line.innerHTML = pzLineHTML(q);
   if(play.solved){
     line.classList.add('is-done'); burst(line);
-    const nb = document.getElementById('next-btn'); if(nb){ nb.setAttribute('aria-disabled','false'); setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50); }
+    solvedUI();
   }
   spellFit();
 }
@@ -5595,7 +5585,7 @@ function sentFinish(q){
   line.innerHTML = wLineHTML(q);
   if(play.solved){
     line.classList.add('is-done'); burst(line);
-    const nb = document.getElementById('next-btn'); if(nb){ nb.setAttribute('aria-disabled','false'); setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50); }
+    solvedUI();
   }
   sentFit();
 }
@@ -5820,9 +5810,9 @@ function pickScene(i){
 function sceneNext(){
   if(!play.solved){ feedback('hint', I.hand, '先選出一個好的做法，再按「'+sceneNextLabel()+'」。'); return; }
   const it = play.qs[play.idx];
-  if(play.step < it.steps.length - 1){ play.step++; newSceneStep(); renderScene(); window.scrollTo(0,0); return; }
+  if(play.step < it.steps.length - 1){ play.step++; newSceneStep(); renderPlay(); window.scrollTo(0,0); return; }
   play.log.push({q: plain(it.steps[0].text) || '情境', tries: play.tries, level: play.lvl});
-  if(play.idx < play.qs.length - 1){ play.idx++; play.step = 0; play.lvl = 0; play.tries = 0; play.trail = []; newSceneStep(); renderScene(); window.scrollTo(0,0); }
+  if(play.idx < play.qs.length - 1){ play.idx++; play.step = 0; play.lvl = 0; play.tries = 0; play.trail = []; newSceneStep(); renderPlay(); window.scrollTo(0,0); }
   else finish();
 }
 /* ---------- 開箱與轉盤 ---------- */
@@ -6027,7 +6017,7 @@ function boxRight(quiet){
   play.log.push({q: plain(it.text) || '第 '+(i+1)+' 張', tries:1, level: seen ? 3 : play.hint ? 1 : 0});
   if(play.who) play.who = '';
   const p = document.getElementById('bx-pop');
-  if(quiet){ play.cur = -1; renderBox(); boxFocus(); return; }
+  if(quiet){ play.cur = -1; renderPlay(); boxFocus(); return; }
   const msg = has ? '答對了！你好棒！' : '說得很好！';
   // 慶祝：彩帶動畫＋慶祝音效（音效跟著「答對音效」設定）；卡片留著，按「完成」才關上
   play.yay = true;
@@ -6040,12 +6030,12 @@ function boxRight(quiet){
 }
 function boxClose(){
   if(!play || play.game !== 'box' || play.spin) return;
-  if(play.namePop >= 0){ play.namePop = -1; renderBox(); boxFocus(); return; }
+  if(play.namePop >= 0){ play.namePop = -1; renderPlay(); boxFocus(); return; }
   if(play.cur < 0) return;
-  if(play.yay){ play.yay = false; play.cur = -1; renderBox(); boxFocus(); return; }
+  if(play.yay){ play.yay = false; play.cur = -1; renderPlay(); boxFocus(); return; }
   // 看過答案就算完成；還沒看答案就「放回去」，盒子關起來，轉盤也還會轉到它
   if(play.ans && !play.review){ boxRight(true); return; }
-  play.cur = -1; stopSpeech(); renderBox(); boxFocus();
+  play.cur = -1; stopSpeech(); renderPlay(); boxFocus();
 }
 // 轉盤：轉的時候有輕輕的「喀喀」聲（答對音效關掉時不播放），慢慢停在一格
 function tick(){
@@ -6062,7 +6052,7 @@ function boxSpin(){
   if(!play || play.game !== 'box' || play.spin || document.getElementById('bx-pop')) return;
   let list = wheelList();
   if(!list.length){
-    if(play.what === 'name' && boxNames().length){ play.namesDone = new Set(); renderBox(); feedback('hint', I.replay, '大家都輪過了，重新開始。'); speak('大家都輪過了，重新開始。'); return; }
+    if(play.what === 'name' && boxNames().length){ play.namesDone = new Set(); renderPlay(); feedback('hint', I.replay, '大家都輪過了，重新開始。'); speak('大家都輪過了，重新開始。'); return; }
     feedback('good', I.check, '全部轉完了！按「完成」拿貼紙。'); return;
   }
   const g = document.getElementById('bx-rot'); if(!g) return;
@@ -6171,7 +6161,7 @@ function memRetry(){
   if(!play || play.game !== 'mem') return;
   stopSpeech();
   play.log.length = play.logStart;
-  newMemPage(); renderMem();
+  newMemPage(); renderPlay();
 }
 // 圖示是好幾個表情符號（例如 🍎🍎🍎）時，回傳一個一個的圖示，排成整齊的格子
 function memMulti(val){
@@ -6291,8 +6281,7 @@ function tapMem(i){
     if(play.done.size === play.cards.length){
       play.solved = true;
       msg = play.idx === play.qs.length-1 ? '全部找到了！你好棒！' : '這一頁全部找到了！你好棒！';
-      const nb = document.getElementById('next-btn'); nb.setAttribute('aria-disabled','false');
-      setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50);
+      solvedUI(msg);
     }
     feedback('good', I.check, msg); speak((t ? [t] : []).concat(msg));
     return;
@@ -6339,7 +6328,57 @@ function memLayout(){
   const cw = Math.max(70, Math.floor(Math.min(best.s, 340))), ch = Math.floor(cw * 1.1);
   st.style.setProperty('--cols', best.c); st.style.setProperty('--cw', cw+'px'); st.style.setProperty('--ch', ch+'px');
 }
-function renderPlay(){
+
+/* 遊戲畫面共用：聽說明在右上角、答對／完成一頁時跳出視窗（裡面是下一題／下一頁／完成） */
+const DONE_MODAL = new Set(['pick','tf','listen','match','sort','mem','label','spot','sent','trace','spell']);
+function nextBtnLabel(){
+  if(play.idx === play.qs.length-1) return '完成'+I.star;
+  const g = play.game;
+  const t = g === 'match' || g === 'mem' || g === 'label' || g === 'spot' ? '下一頁' : g === 'sort' ? (play.per === 1 ? '下一張' : '下一頁') : g === 'sent' ? '下一句' : g === 'trace' || g === 'spell' ? '下一個' : '下一題';
+  return t + I.next;
+}
+function doneHTML(){
+  const m = play.doneMsg || '答對了！';
+  return '<div class="modal-back done-back" id="play-done"><div class="modal done-box" role="dialog" aria-modal="true" aria-labelledby="done-t">'+
+    '<span class="done-ico" aria-hidden="true">'+I.check+'</span>'+
+    '<h2 id="done-t" aria-label="'+esc(plain(m))+'">'+zyHTML(m)+'</h2>'+
+    '<button class="btn big primary" data-act="next" id="next-btn" aria-disabled="false">'+nextBtnLabel()+'</button></div></div>';
+}
+function showDone(){
+  if(!play || !play.solved || !play.doneMsg || document.getElementById('play-done')) return;
+  const scr = app.querySelector('.screen.play'); if(!scr) return;
+  const f = document.getElementById('feedback'); if(f && f.querySelector('.bubble.good')) f.innerHTML = '';
+  scr.insertAdjacentHTML('beforeend', doneHTML());
+  const nb = document.getElementById('next-btn'); if(nb) try{ nb.focus({preventScroll:true}); }catch(e){}
+}
+// 答對了／這一頁完成：有彈出視窗的遊戲稍等一下再跳出（先看到答對的卡片），其他遊戲讓下方按鈕可以按
+function solvedUI(msg, delay){
+  if(!play) return;
+  if(!DONE_MODAL.has(play.game)){
+    const nb = document.getElementById('next-btn'); if(nb){ nb.setAttribute('aria-disabled','false'); setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50); }
+    return;
+  }
+  if(!msg){ const m = document.querySelector('#feedback .bubble.good .msg'); msg = m ? m.getAttribute('aria-label') : ''; }
+  play.doneMsg = msg || '答對了！';
+  const g = play.game, idx = play.idx;
+  setTimeout(() => { if(play && play.game === g && play.idx === idx && ui.screen === 'play') showDone(); }, delay === undefined ? (reduced() ? 0 : 900) : delay);
+}
+// 畫好遊戲畫面後：聽說明移到右上角，彈出視窗的遊戲拿掉下方的「下一題」，下方沒有按鈕就整列拿掉
+function playChrome(){
+  const scr = app.querySelector('.screen.play'); if(!scr || !play) return;
+  const top = scr.querySelector('.play-top .top-actions'), bot = scr.querySelector('.play-bottom');
+  const rb = bot && bot.querySelector('#read-btn');
+  if(rb && top){
+    rb.className = 'btn ghost top-read'; rb.setAttribute('aria-label', rb.dataset.idle || '聽題目');
+    top.insertBefore(rb, top.firstChild); btnLabel(rb);
+  }
+  if(bot && DONE_MODAL.has(play.game)){ const nb = bot.querySelector('#next-btn'); if(nb) nb.remove(); }
+  if(bot && !bot.querySelector('button')){ bot.remove(); scr.classList.add('no-bottom'); }
+  if(play.solved && play.doneMsg && DONE_MODAL.has(play.game)) showDone();
+  fitPlay();
+}
+function renderPlay(){ renderPlayGame(); playChrome(); }
+function renderPlayGame(){
   if(play.game === 'tf'){ renderTF(); return; }
   if(play.game === 'match'){ renderMatch(); return; }
   if(play.game === 'sort'){ renderSort(); return; }
@@ -6409,8 +6448,7 @@ function pick(i){
     chime(); burst(el);
     play.log.push({q:play.qs[play.idx].text, tries:play.wrong.size+1, level:play.level, n:play.opts.length});
     if(play.game === 'pick' && !isTF(play.qs[play.idx])) ladderStep(play.level);
-    const nb = document.getElementById('next-btn'); nb.setAttribute('aria-disabled','false');
-    setTimeout(() => { try{ nb.focus({preventScroll:true}); }catch(e){} }, 50);
+    solvedUI();
     return;
   }
   play.wrong.add(i);
@@ -6450,6 +6488,7 @@ function nextQ(){
   if(play.game === 'box'){ boxNext(); return; }
   if(play.game === 'scene'){ sceneNext(); return; }
   if(!play.solved){ feedback('hint', I.hand, play.game === 'match' ? '先把這一頁全部連好，再按下一頁。' : play.game === 'mem' ? '先把這一頁的牌都找到一對，再按下一頁。' : play.game === 'label' ? '先把這一頁的名稱都放到圖上，再按下一頁。' : play.game === 'spot' ? '先把這一頁的地方都找到，再按下一頁。' : play.game === 'trace' ? '先照著筆順寫好，再按下一個。' : play.game === 'spell' ? '先把字拼好，再按下一個。' : play.game === 'sent' ? (play.qs[play.idx].mode === 'fill' ? '先選出空格裡的詞，再按下一句。' : '先把句子排好，再按下一句。') : play.game === 'sort' ? (play.per === 1 ? '先把卡片放好，再按下一張。' : '先把這一頁的卡片都放好，再按下一頁。') : '先選出答案，再按下一題。'); return; }
+  play.doneMsg = null;
   if(play.idx < play.qs.length-1){ play.idx++; if(play.game === 'match') newMatchPage(); else if(play.game === 'sort') newSortPage(); else if(play.game === 'mem') newMemPage(); else if(play.game === 'label') newLabelPage(); else if(play.game === 'spot') newSpotPage(); else if(play.game === 'sent') newSentPage(); else if(play.game === 'listen') newListenQ(); else if(play.game === 'trace') newTraceQ(); else if(play.game === 'spell') newSpellQ(); else newQuestion(); renderPlay(); window.scrollTo(0,0); }
   else finish();
 }
@@ -6984,7 +7023,7 @@ function openQuick(){
   back.innerHTML = quickHTML(); app.appendChild(back);
   const f = back.querySelector('[aria-pressed="true"]'); if(f) try{ f.focus(); }catch(e){}
 }
-function closeModal(){ const m = document.getElementById('modal-back'); if(!m) return; const nm = m.classList.contains('bx-nm'); m.remove(); if(nm && ui.screen === 'play' && play && play.game === 'box'){ play.namesDone = new Set(); play.sayNow = true; renderBox(); } }
+function closeModal(){ const m = document.getElementById('modal-back'); if(!m) return; const nm = m.classList.contains('bx-nm'); m.remove(); if(nm && ui.screen === 'play' && play && play.game === 'box'){ play.namesDone = new Set(); play.sayNow = true; renderPlay(); } }
 /* 老師錄音：可以直接用麥克風錄（最長 60 秒），也可以上傳錄好的檔案 */
 const REC_MAX = 60;
 const canRecord = () => !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
@@ -8102,10 +8141,10 @@ app.addEventListener('click', e => {
     case 'bx-say-h': { const it = play && play.qs[play.cur]; if(it && it.hint) speak(plain(it.hint), null); break; }
     case 'bx-say-a': { const it = play && play.qs[play.cur]; if(it) speak(boxAnsText(it), null); break; }
     case 'bx-say-n': { const nm = boxNames()[play.namePop]; if(nm) speak(nm, null); break; }
-    case 'bx-mode': if(!play.spin && play.mode !== b.dataset.v){ play.mode = b.dataset.v; store.settings.boxMode = play.mode; save(); play.sayNow = true; renderBox(); } break;
-    case 'bx-what': if(!play.spin && play.what !== b.dataset.v){ play.what = b.dataset.v; if(play.what === 'name' && !boxNames().length){ boxNamesModal(); break; } play.sayNow = true; renderBox(); } break;
+    case 'bx-mode': if(!play.spin && play.mode !== b.dataset.v){ play.mode = b.dataset.v; store.settings.boxMode = play.mode; save(); play.sayNow = true; renderPlay(); } break;
+    case 'bx-what': if(!play.spin && play.what !== b.dataset.v){ play.what = b.dataset.v; if(play.what === 'name' && !boxNames().length){ boxNamesModal(); break; } play.sayNow = true; renderPlay(); } break;
     case 'bx-names': if(!play.spin) boxNamesModal(); break;
-    case 'bx-name-go': { play.namePop = -1; play.mode = b.dataset.v; play.what = 'q'; store.settings.boxMode = play.mode; save(); renderBox(); boxFocus(); break; }
+    case 'bx-name-go': { play.namePop = -1; play.mode = b.dataset.v; play.what = 'q'; store.settings.boxMode = play.mode; save(); renderPlay(); boxFocus(); break; }
     case 'b-init': { set.box = {items:[newBoxItem(), newBoxItem()]}; save(); render(); const el = document.getElementById('box-ed'); if(el){ el.scrollIntoView({block:'start'}); const f = el.querySelector('input[type=text]'); if(f) f.focus({preventScroll:true}); } break; }
     case 'b-remove': if(armed(b)){ delete set.box; save(); render(); } break;
     case 'b-add': { set.box.items.push(newBoxItem()); save(); render(); const rows = app.querySelectorAll('#box-ed .b-row'); const last = rows[rows.length-1]; if(last){ last.scrollIntoView({block:'center'}); last.querySelector('input').focus({preventScroll:true}); } break; }
