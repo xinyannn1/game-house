@@ -148,6 +148,16 @@ async function syncNow(full){
             if(!l){ store.classes.push(x); changed = true; } else if((x.at || 0) > (l.at || 0)){ Object.assign(l, x); changed = true; } });
         }
       }catch(e){}
+      // 學生題組（好幾個「題庫＋遊戲」共用一個學生連結）：依每個題組最後修改的時間合併
+      try{
+        const pd = await fs.getDoc(fs.doc(db, 'teachers', uid, 'meta', 'packs'));
+        if(pd.exists()){
+          let list = []; try{ list = JSON.parse(pd.data().json || '[]'); }catch(e){}
+          store.packs = store.packs || [];
+          list.forEach(x => { if(!x || !x.id) return; const l = store.packs.find(y => y.id === x.id);
+            if(!l){ store.packs.push(x); changed = true; } else if((x.at || 0) > (l.at || 0)){ Object.assign(l, x); changed = true; } });
+        }
+      }catch(e){}
       meta.loaded = 1;
       await fs.setDoc(fs.doc(db, 'teachers', uid), {name: user.displayName || '', email: user.email || '', lastSeen: now}, {merge: true});
     }
@@ -182,6 +192,9 @@ async function syncNow(full){
     if(meta.grpH !== hash(gj) && bytes(gj) < MAX_BYTES){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'groups'), {json: gj, updatedAt: now}); meta.grpH = hash(gj); }
     const cj = JSON.stringify(store.classes || []);
     if(meta.clsH !== hash(cj) && bytes(cj) < MAX_BYTES){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'classes'), {json: cj, updatedAt: now}); meta.clsH = hash(cj); }
+    const pj = JSON.stringify(store.packs || []);
+    if(meta.packH !== hash(pj) && bytes(pj) < MAX_BYTES){ await fs.setDoc(fs.doc(db, 'teachers', uid, 'meta', 'packs'), {json: pj, updatedAt: now}); meta.packH = hash(pj); }
+    await publishPacks(store, meta, now);
     putMeta(meta);
     state = 'ok'; lastOk = Date.now();
     if(skipped.length) msg = '「' + skipped.join('、') + '」圖片太大，只存在這台裝置。';
@@ -249,7 +262,7 @@ document.addEventListener('visibilitychange', () => { if(user && document.visibi
 window.cloudSync = { changed, paint, statusText, ready(){}, syncNow, signedIn: () => !!user };
 
 async function start(){
-  if(!configured){ paint(); { const g = GH(); if(g && g.kioskId && g.kioskId()) g.kioskLoaded(null, 'gone'); } return; }
+  if(!configured){ paint(); { const g = GH(); if(g && g.kioskId && g.kioskId()) g.kioskLoaded(null, 'gone'); if(g && g.packId && g.packId()) g.packLoaded(null, null, 'gone'); } return; }
   try{
     const [app, a, f] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
     fa = a; fs = f;
@@ -265,7 +278,7 @@ async function start(){
       if(u){ syncNow(true); checkAdmin(); } else closeCloudModal();
     });
   }catch(e){
-    { const g = GH(); if(g && g.kioskId && g.kioskId()) g.kioskLoaded(null, navigator.onLine ? 'gone' : 'offline'); }
+    { const g = GH(), why = navigator.onLine ? 'gone' : 'offline'; if(g && g.kioskId && g.kioskId()) g.kioskLoaded(null, why); if(g && g.packId && g.packId()) g.packLoaded(null, null, why); }
     console.warn('無法載入雲端功能', e);
     state = 'error'; msg = '無法連上雲端服務，題目仍保存在這台裝置。'; paint(); setStatus();
   }
@@ -327,6 +340,12 @@ async function checkAdmin(){
 function addShareButtons(){
   if(!user) return;
   const g = GH(); if(!g) return;
+  document.querySelectorAll('.set-head').forEach(h => {
+    if(h.querySelector('[data-cloud="packs"]')) return;
+    const b = document.createElement('button'); b.className = 'btn secondary'; b.dataset.cloud = 'packs'; b.textContent = '學生題組';
+    b.setAttribute('aria-label', '學生題組：把好幾個題庫和遊戲打包成一個學生連結');
+    const help = h.querySelector('[data-act="sets-help"]'); h.insertBefore(b, help || null);
+  });
   document.querySelectorAll('[data-act="del-set"][data-id]').forEach(del => {
     const id = del.dataset.id, s = g.getStore().sets.find(x => x.id === id);
     if(!s) return;
@@ -927,7 +946,9 @@ function makeCollab(s, editors){
    老師按「開給學生」→ 題庫在雲端多一份「知道連結就能玩」的副本（shared，visibility 'link' 或 link:true），
    學生的平板掃 QR code 打開 ?play=分享編號&g=遊戲，不用登入就直接玩（index.html 的學生模式）。 */
 async function loadKiosk(){
-  const g = GH(), id = g && g.kioskId && g.kioskId(); if(!id) return;
+  const g = GH(), pid = g && g.packId && g.packId();
+  if(pid){ loadPack(pid); return; }
+  const id = g && g.kioskId && g.kioskId(); if(!id) return;
   try{
     const d = await fs.getDoc(fs.doc(db, 'shared', id));
     if(!d.exists()){ g.kioskLoaded(null, 'gone'); return; }
@@ -958,6 +979,7 @@ async function openKid(id){
     (has ? '<div class="kid-out"><div class="kid-qr" id="kid-qr" aria-label="QR code"></div><div class="kid-side"><label for="kid-url">連結</label><input id="kid-url" type="text" readonly value="' + esc(url) + '">' +
         '<div class="row-actions"><button class="btn primary" data-cloud="kid-copy">複製連結</button><button class="btn secondary" data-cloud="kid-open">打開試試</button><button class="btn secondary" data-cloud="kid-save">下載 QR code</button></div>' +
         '<p class="cloud-note">題庫修改後，學生打開連結就是新的內容。作答紀錄只存在學生的那台裝置；老師錄音不會跟著過去。</p>' +
+        (packsUsing(id).length ? '<p class="cloud-note">這份題庫也在學生題組「' + esc(packsUsing(id).map(p => p.name || '題組').join('」「')) + '」裡，停止學生連結後，題組裡的這個活動會打不開。</p>' : '') +
         '<button class="btn small danger" data-cloud="kid-stop">停止學生連結</button></div></div>'
       : '<label class="cloud-check"><input type="checkbox" id="kid-ok"><span>我確認題目和圖片裡<b>沒有學生的臉、姓名或其他個人資料</b>。知道連結的人都能玩這份題庫，但不會出現在題庫廣場。</span></label>' +
         '<div class="row-actions"><button class="btn" data-cloud="close">取消</button><button class="btn primary" data-cloud="kid-make">產生學生連結</button></div>') +
@@ -973,7 +995,7 @@ async function makeKid(on){
   if(on){
     if(!b.querySelector('#kid-ok').checked){ say('請先勾選確認沒有學生個資。', true); return; }
     if(bytes(JSON.stringify(s)) > MAX_BYTES){ say('這份題庫的圖片太多（超過約 1MB），沒辦法開給學生。可以先刪掉幾張照片。', true); return; }
-    s.share = Object.assign({mode: 'private', emails: []}, s.share || {}, {link: true});
+    s.share = Object.assign({mode: 'private', emails: []}, s.share || {}, {link: true}); delete s.share.viaPack;
   } else {
     if(s.share){ s.share.link = false; if(s.share.mode === 'private' || !s.share.mode) delete s.share; }
   }
@@ -1000,8 +1022,222 @@ function kidClick(a, b){
   else return false;
   return true;
 }
+
+/* ================= 學生題組：好幾個「題庫＋遊戲」共用一個學生連結 =================
+   老師在「我的題庫」上方按「學生題組」→ 新增題組（例如「星期一的作業」），加入幾個活動（一份題庫配一種遊戲），
+   選「一個一個完成」或「自己選順序」，再按「學生連結」產生一個連結與 QR code。
+   資料：題組清單存在 teachers/{uid}/meta/packs（換裝置也在）；開了學生連結的題組在 packs/{uid_題組編號}，
+   只放活動清單（每個活動指向 shared/ 裡那份題庫的學生連結副本），所以題庫改了，學生打開就是新的。
+   題組裡的題庫會自動開成學生連結（share.viaPack 記得是題組開的，題組停止或刪除時一起關掉）。
+   use: 'class' 預留給之後的「在家練習」；目前完成進度只記在學生的裝置，不回傳。 */
+const PACK_MAX = 30, PACK_ITEMS = 12;
+const packList = () => ((GH() && GH().getStore().packs) || []).filter(x => !x.del);
+const packDocId = id => user.uid + '_' + id;
+const packURL = id => location.origin + location.pathname.replace(/index\.html$/, '') + '?pack=' + encodeURIComponent(packDocId(id));
+const packsUsing = setId => packList().filter(p => p.link && (p.items || []).some(it => it.setId === setId));
+const pk = {id: null, draft: null, pick: '', err: ''};
+const setOf = id => GH().getStore().sets.find(s => s.id === id);
+// 可以放進題組的題庫：不是共編題庫、不超過約 1MB、至少能玩一種遊戲
+const packable = s => !isCollab(s) && GH().gameList(s).length > 0 && bytes(JSON.stringify(s)) <= MAX_BYTES;
+const gameTxt = v => v === 'random' ? '隨機遊戲' : GH().gameName(v);
+const gameIco = v => v === 'random' ? GH().DICE_ICON : GH().gameSvg(v);
+
+// 上傳開了學生連結的題組；停止或刪除的題組從雲端移除。規則還沒更新時不影響其他同步。
+async function publishPacks(store, meta, now){
+  meta.packs = meta.packs || {};
+  pk.err = '';
+  for(const p of store.packs || []){
+    try{
+      const ref = fs.doc(db, 'packs', packDocId(p.id));
+      if(p.del || !p.link){
+        if(meta.packs[p.id] && meta.packs[p.id] !== 'off'){ await fs.deleteDoc(ref).catch(() => {}); }
+        if(p.del || meta.packs[p.id]) meta.packs[p.id] = 'off';
+        continue;
+      }
+      const items = (p.items || []).map(it => { const s = setOf(it.setId); return s ? {sid: shareId(s.id), game: it.game, name: s.name || ''} : null; }).filter(Boolean).slice(0, PACK_ITEMS);
+      const c = {ownerUid: user.uid, ownerName: user.displayName || '老師', name: p.name || '題組', order: p.order === 'free' ? 'free' : 'seq', use: 'class', items};
+      const h = hash(JSON.stringify(c));
+      if(meta.packs[p.id] === h) continue;
+      await fs.setDoc(ref, Object.assign(c, {updatedAt: now}));
+      meta.packs[p.id] = h;
+    }catch(e){
+      console.warn('題組上傳失敗', e);
+      pk.err = e && e.code === 'permission-denied' ? '學生題組的連結還沒辦法上傳：請先到 Firebase 主控台貼上新的安全規則（有 packs 的那一版）。' : '學生題組的連結還沒上傳成功，稍後會再試。';
+    }
+  }
+}
+// 學生打開 ?pack=：讀題組，再讀每個活動的題庫
+async function loadPack(pid){
+  const g = GH();
+  try{
+    const d = await fs.getDoc(fs.doc(db, 'packs', pid));
+    if(!d.exists()){ g.packLoaded(null, null, 'gone'); return; }
+    const x = d.data(), items = Array.isArray(x.items) ? x.items.filter(it => it && typeof it.sid === 'string').slice(0, PACK_ITEMS) : [], sets = {};
+    await Promise.all(items.map(async it => {
+      try{
+        const s = await fs.getDoc(fs.doc(db, 'shared', it.sid));
+        if(!s.exists() || s.data().hidden){ sets[it.sid] = null; return; }
+        sets[it.sid] = JSON.parse(s.data().json);
+      }catch(e){ if(e && e.code === 'permission-denied') sets[it.sid] = null; }
+    }));
+    g.packLoaded({name: x.name || '題組', order: x.order === 'free' ? 'free' : 'seq', use: x.use || 'class', items}, sets);
+  }catch(e){ g.packLoaded(null, null, navigator.onLine ? 'gone' : 'offline'); }
+}
+// 題組要用的題庫都打開學生連結；沒有題組在用、而且是題組打開的，就關掉
+function linkPackSets(p){
+  (p.items || []).forEach(it => { const s = setOf(it.setId); if(!s || (s.share && s.share.link)) return;
+    s.share = Object.assign({mode: 'private', emails: []}, s.share || {}, {link: true, viaPack: true}); });
+}
+function unlinkUnused(){
+  GH().getStore().sets.forEach(s => {
+    if(!s.share || !s.share.viaPack || !s.share.link || packsUsing(s.id).length) return;
+    s.share.link = false; delete s.share.viaPack;
+    if(s.share.mode === 'private' || !s.share.mode) delete s.share;
+  });
+}
+
+function openPacks(flash){
+  const list = packList();
+  const row = p => {
+    const n = (p.items || []).length, miss = (p.items || []).filter(it => !setOf(it.setId)).length;
+    return '<li><span><b>' + esc(p.name || '題組') + '</b>' +
+      '<small class="cloud-note">' + n + ' 個活動・' + (p.order === 'free' ? '自己選順序' : '一個一個完成') + (p.link ? '・已有學生連結' : '') + (miss ? '・有 ' + miss + ' 份題庫已經刪掉' : '') + '</small>' +
+      '<span class="pk-icons" aria-hidden="true">' + (p.items || []).map(it => '<span class="kid-ico">' + gameIco(it.game) + '</span>').join('') + '</span></span>' +
+      '<span class="row-actions"><button class="btn small primary" data-cloud="pk-link" data-pid="' + esc(p.id) + '">' + (p.link ? '學生連結' : '開給學生') + '</button>' +
+      '<button class="btn small secondary" data-cloud="pk-edit" data-pid="' + esc(p.id) + '" aria-label="編輯題組 ' + esc(p.name || '') + '">編輯</button>' +
+      '<button class="btn small danger" data-cloud="pk-del" data-pid="' + esc(p.id) + '" aria-label="刪除題組 ' + esc(p.name || '') + '">刪除</button></span></li>';
+  };
+  openCloudModal('<h2>學生題組</h2>' +
+    '<p>把好幾個「題庫＋遊戲」打包成一份作業，學生用<b>同一個連結或 QR code</b> 一個一個玩完。</p>' +
+    (pk.err ? '<p class="cloud-msg warn">' + esc(pk.err) + '</p>' : '') +
+    (list.length ? '<ul class="cloud-admins pk-list">' + list.map(row).join('') + '</ul>' : '<p class="cloud-note">還沒有題組。</p>') +
+    '<p class="cloud-msg" role="status">' + esc(flash || '') + '</p>' +
+    '<div class="row-actions"><button class="btn" data-cloud="close">關閉</button>' + (list.length < PACK_MAX ? '<button class="btn primary" data-cloud="pk-new">＋ 新增題組</button>' : '') + '</div>', true);
+}
+function readPackName(){ const i = document.getElementById('pk-name'); if(i && pk.draft) pk.draft.name = i.value.slice(0, 40); }
+function paintPackEdit(focusSel){
+  const g = GH(), d = pk.draft, sets = g.getStore().sets, ok = sets.filter(packable), skip = sets.length - ok.length;
+  const items = d.items, full = items.length >= PACK_ITEMS;
+  const ps = pk.pick && setOf(pk.pick);
+  const item = (it, i) => { const s = setOf(it.setId);
+    return '<li class="pk-item"><span class="kid-ico">' + gameIco(it.game) + '</span><span class="pk-txt"><b>' + (i + 1) + '. ' + esc(s ? s.name || '未命名' : '（這份題庫已經刪掉了）') + '</b><small>' + esc(gameTxt(it.game)) + '</small></span>' +
+      '<span class="row-actions"><button class="btn small" data-cloud="pk-up" data-i="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="第 ' + (i + 1) + ' 個往上移">上移</button>' +
+      '<button class="btn small" data-cloud="pk-down" data-i="' + i + '"' + (i < items.length - 1 ? '' : ' disabled') + ' aria-label="第 ' + (i + 1) + ' 個往下移">下移</button>' +
+      '<button class="btn small danger" data-cloud="pk-rm" data-i="' + i + '" aria-label="移除第 ' + (i + 1) + ' 個">移除</button></span></li>'; };
+  const ord = (v, t, sub) => '<button class="kid-g pk-ord" data-cloud="pk-order" data-v="' + v + '" aria-pressed="' + (d.order === v) + '"><span><b>' + t + '</b><small>' + sub + '</small></span></button>';
+  openCloudModal('<h2>' + (packList().some(p => p.id === d.id) ? '編輯題組' : '新增題組') + '</h2>' +
+    '<label for="pk-name">題組名稱</label><input id="pk-name" type="text" maxlength="40" placeholder="例如：星期一的作業" value="' + esc(d.name || '') + '">' +
+    '<fieldset class="kid-games"><legend>怎麼玩？</legend>' + ord('seq', '一個一個完成', '完成前一個才能玩下一個') + ord('free', '自己選順序', '學生自己選要先玩哪一個') + '</fieldset>' +
+    '<h3>活動（' + items.length + '／' + PACK_ITEMS + '）</h3>' +
+    (items.length ? '<ol class="pk-items">' + items.map(item).join('') + '</ol>' : '<p class="cloud-note">還沒有活動。請在下面選題庫和遊戲。</p>') +
+    (full ? '<p class="cloud-note">一個題組最多 ' + PACK_ITEMS + ' 個活動。</p>' :
+      '<div class="pk-add"><label for="pk-set">加入活動：先選題庫</label><select id="pk-set"><option value="">請選題庫</option>' +
+        ok.map(s => '<option value="' + esc(s.id) + '"' + (s.id === pk.pick ? ' selected' : '') + '>' + esc((s.name || '未命名') + (s.subject ? '（' + s.subject + '）' : '')) + '</option>').join('') + '</select>' +
+        (ps ? '<fieldset class="kid-games"><legend>再選遊戲（按一下就加入）</legend>' + (g.randomOK(ps) ? '<button class="kid-g" data-cloud="pk-add" data-v="random"><span class="kid-ico">' + g.DICE_ICON + '</span>隨機遊戲</button>' : '') +
+          g.gameList(ps).map(x => '<button class="kid-g" data-cloud="pk-add" data-v="' + esc(x[0]) + '"><span class="kid-ico">' + g.gameSvg(x[0]) + '</span>' + esc(x[1]) + '</button>').join('') + '</fieldset>' : '') +
+        (skip ? '<p class="cloud-note">共編題庫、圖片超過約 1MB 或還不能玩的題庫，不能放進題組。</p>' : '') + '</div>') +
+    '<p class="cloud-msg" role="status"></p>' +
+    '<div class="row-actions"><button class="btn" data-cloud="packs">取消</button><button class="btn primary" data-cloud="pk-save">儲存題組</button></div>', true);
+  const f = focusSel && box() && box().querySelector(focusSel); if(f) try{ f.focus({preventScroll: true}); }catch(e){}
+}
+function openPackEdit(id){
+  const p = id && packList().find(x => x.id === id);
+  pk.draft = p ? JSON.parse(JSON.stringify(p)) : {id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: '', order: 'seq', items: []};
+  pk.pick = ''; paintPackEdit('#pk-name');
+}
+async function savePack(){
+  readPackName();
+  const g = GH(), st = g.getStore(), d = pk.draft;
+  d.name = String(d.name || '').trim();
+  if(!d.name){ say('請填題組名稱。', true); const i = document.getElementById('pk-name'); if(i) i.focus(); return; }
+  if(!d.items.length){ say('請至少加入一個活動。', true); return; }
+  st.packs = st.packs || [];
+  const cur = st.packs.find(x => x.id === d.id);
+  d.at = Date.now();
+  if(cur) Object.assign(cur, d); else st.packs.push(d);
+  const p = cur || d;
+  if(p.link) linkPackSets(p);
+  unlinkUnused();
+  g.save(); say('正在儲存…');
+  await syncNow(false);
+  openPacks(p.link ? '已儲存。學生打開原本的連結就是新的內容。' : '已儲存「' + p.name + '」。按「開給學生」就能產生連結。');
+}
+async function delPack(btn){
+  if(btn.dataset.armed !== '1'){ btn.dataset.armed = '1'; btn.textContent = '確定刪除？'; return; }
+  const g = GH(), st = g.getStore(), p = (st.packs || []).find(x => x.id === btn.dataset.pid); if(!p) return;
+  const name = p.name || '題組';
+  Object.keys(p).forEach(k => { if(k !== 'id') delete p[k]; });
+  p.del = true; p.at = Date.now();
+  unlinkUnused(); g.save();
+  await syncNow(false);
+  openPacks('已刪除「' + name + '」，舊的學生連結打不開了。');
+}
+async function openPackLink(id){
+  const p = packList().find(x => x.id === id); if(!p) return;
+  pk.id = id;
+  const n = new Set((p.items || []).filter(it => setOf(it.setId)).map(it => it.setId)).size;
+  const url = packURL(id);
+  openCloudModal('<h2>開給學生：「' + esc(p.name || '題組') + '」</h2>' +
+    '<ol class="pk-items pk-mini">' + (p.items || []).map(it => { const s = setOf(it.setId); return '<li class="pk-item"><span class="kid-ico">' + gameIco(it.game) + '</span><span class="pk-txt"><b>' + esc(s ? s.name || '未命名' : '（已刪除）') + '</b><small>' + esc(gameTxt(it.game)) + '</small></span></li>'; }).join('') + '</ol>' +
+    (p.link ? (pk.err ? '<p class="cloud-msg warn">' + esc(pk.err) + '</p>' : '') +
+        '<div class="kid-out"><div class="kid-qr" id="kid-qr" aria-label="QR code"></div><div class="kid-side"><label for="kid-url">連結</label><input id="kid-url" type="text" readonly value="' + esc(url) + '">' +
+        '<div class="row-actions"><button class="btn primary" data-cloud="pk-copy">複製連結</button><button class="btn secondary" data-cloud="pk-open">打開試試</button><button class="btn secondary" data-cloud="pk-qr">下載 QR code</button></div>' +
+        '<p class="cloud-note">題組或題庫修改後，學生打開同一個連結就是新的內容。完成進度只記在學生的那台裝置，隔天打開會重新開始；作答紀錄也只存在那台裝置。</p>' +
+        '<button class="btn small danger" data-cloud="pk-stop">停止學生連結</button></div></div>'
+      : '<p>學生用平板或電腦打開連結（或掃 QR code）就看到這 ' + (p.items || []).length + ' 個活動，' + (p.order === 'free' ? '自己選順序玩' : '一個一個玩完') + '，不用登入，也看不到老師專區。</p>' +
+        '<label class="cloud-check"><input type="checkbox" id="kid-ok"><span>我確認題目和圖片裡<b>沒有學生的臉、姓名或其他個人資料</b>。題組裡的 ' + n + ' 份題庫也會開成學生連結：知道連結的人都能玩，但不會出現在題庫廣場。</span></label>' +
+        '<div class="row-actions"><button class="btn" data-cloud="packs">返回</button><button class="btn primary" data-cloud="pk-make">產生學生連結</button></div>') +
+    '<p class="cloud-msg" role="status"></p>' +
+    (p.link ? '<div class="row-actions"><button class="btn" data-cloud="packs">返回題組</button><button class="btn" data-cloud="close">關閉</button></div>' : ''), true);
+  if(p.link){
+    try{ await loadQR(); const el = document.getElementById('kid-qr'); if(el){ const q = window.qrcode(0, 'M'); q.addData(url); q.make(); el.innerHTML = q.createSvgTag({cellSize: 6, margin: 2, scalable: true}); } }
+    catch(e){ const el = document.getElementById('kid-qr'); if(el) el.textContent = 'QR code 載入失敗，請用上面的連結。'; }
+  }
+}
+async function makePackLink(on){
+  const g = GH(), p = packList().find(x => x.id === pk.id); if(!p) return;
+  if(on){
+    if(!box().querySelector('#kid-ok').checked){ say('請先勾選確認沒有學生個資。', true); return; }
+    if(!(p.items || []).some(it => setOf(it.setId))){ say('這個題組的題庫都刪掉了，請先編輯題組。', true); return; }
+    p.link = true; linkPackSets(p);
+  } else p.link = false;
+  p.at = Date.now();
+  unlinkUnused();
+  g.save(); say(on ? '正在上傳…' : '正在停止…');
+  await syncNow(false);
+  if(state === 'error'){ say(msg || '上傳沒有成功，請稍後再試。', true); return; }
+  if(on){ if(pk.err) say(pk.err, true); else openPackLink(p.id); }
+  else openPacks('已停止「' + (p.name || '題組') + '」的學生連結，舊的連結打不開了。');
+}
+function packClick(a, b){
+  const d = pk.draft;
+  if(a === 'packs') openPacks();
+  else if(a === 'pk-new') openPackEdit(null);
+  else if(a === 'pk-edit') openPackEdit(b.dataset.pid);
+  else if(a === 'pk-del') delPack(b);
+  else if(a === 'pk-link') openPackLink(b.dataset.pid);
+  else if(a === 'pk-save') savePack();
+  else if(a === 'pk-make') makePackLink(true);
+  else if(a === 'pk-stop') makePackLink(false);
+  else if(a === 'pk-open') window.open(packURL(pk.id), '_blank', 'noopener');
+  else if(a === 'pk-copy'){ const u = packURL(pk.id); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => say('已複製連結。'), () => { const i = document.getElementById('kid-url'); if(i){ i.select(); try{ document.execCommand('copy'); say('已複製連結。'); }catch(e){ say('請手動複製上面的連結。', true); } } }); }
+  else if(a === 'pk-qr'){
+    const el = document.querySelector('#kid-qr svg'), p = packList().find(x => x.id === pk.id); if(!el) return;
+    const blob = new Blob([el.outerHTML], {type: 'image/svg+xml'}), u = URL.createObjectURL(blob), x = document.createElement('a');
+    x.href = u; x.download = 'QR_題組_' + String((p && p.name) || '題組').replace(/[\\/:*?"<>|]/g, '') + '.svg'; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }
+  else if(!d) return;
+  else if(a === 'pk-order'){ readPackName(); d.order = b.dataset.v; paintPackEdit('[data-cloud="pk-order"][data-v="' + d.order + '"]'); }
+  else if(a === 'pk-add'){ readPackName(); if(d.items.length < PACK_ITEMS && pk.pick){ d.items.push({setId: pk.pick, game: b.dataset.v}); } paintPackEdit('#pk-set'); say('已加入第 ' + d.items.length + ' 個活動。'); }
+  else if(a === 'pk-rm'){ readPackName(); d.items.splice(+b.dataset.i, 1); paintPackEdit('#pk-set'); }
+  else if(a === 'pk-up' || a === 'pk-down'){ readPackName(); const i = +b.dataset.i, j = a === 'pk-up' ? i - 1 : i + 1; if(j < 0 || j >= d.items.length) return; [d.items[i], d.items[j]] = [d.items[j], d.items[i]]; paintPackEdit('[data-cloud="' + a + '"][data-i="' + j + '"]'); }
+}
+document.addEventListener('change', e => {
+  if(e.target && e.target.id === 'pk-set' && pk.draft){ readPackName(); pk.pick = e.target.value; paintPackEdit('#pk-set'); }
+});
 function onShareClick(a, b){
   if(/^kid/.test(a)){ kidClick(a, b); return; }
+  if(/^pk-|^packs$/.test(a)){ packClick(a, b); return; }
   if(/^grp-/.test(a)){ grpClick(a, b); return; }
   if(a === 'cls-share'){ openClassShare(b.dataset.c); return; }
   if(a === 'cls-save'){ saveClassShare(b.dataset.c); return; }

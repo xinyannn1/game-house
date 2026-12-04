@@ -273,6 +273,27 @@ button{cursor:pointer}
 .kiosk-go{min-width:min(100%,320px);min-height:88px;font-size:calc(30px * var(--scale));gap:12px}
 .kiosk-wait{font-size:calc(24px * var(--scale));color:var(--muted);margin:0}
 .kiosk-foot{display:flex;justify-content:center;padding-bottom:12px}.kiosk-foot .btn{color:var(--muted)}
+/* 題組：好幾個「題庫＋遊戲」共用一個學生連結 */
+.kiosk-card.pack{width:min(100%,760px);gap:16px;padding:28px 22px}
+.pack-sub{margin:0;font-weight:700;color:var(--muted);font-size:calc(20px * var(--scale))}
+.pack-list{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:12px;text-align:left}
+.pack-item{display:flex;align-items:center;gap:14px;width:100%;min-height:84px;padding:10px 16px;border-radius:20px;border:3px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:left}
+button.pack-item{cursor:pointer}
+.pack-item.is-next{border-color:var(--primary);background:var(--primary-soft)}
+.pack-item.is-done{border-color:var(--correct)}
+.pack-item.is-lock,.pack-item.is-gone{opacity:.55}
+.pack-num{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:calc(22px * var(--scale));border:3px solid var(--line);background:var(--bg)}
+.pack-item.is-next .pack-num{border-color:var(--primary);background:var(--primary);color:var(--on-primary)}
+.pack-item.is-done .pack-num{border-color:var(--correct);background:var(--correct);color:var(--on-correct)}
+.pack-num svg{width:26px;height:26px}
+.pack-ico{flex:none;width:56px;height:56px;display:grid}.pack-ico svg{width:100%;height:100%}
+.pack-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pack-txt b{font-family:var(--font-q);font-size:calc(24px * var(--scale));line-height:1.3}
+.pack-txt small{font-size:calc(17px * var(--scale));color:var(--muted);font-weight:700}
+.pack-all{margin:0;font-size:calc(28px * var(--scale));font-weight:700;color:var(--correct-deep);display:flex;align-items:center;gap:10px}
+.pack-all svg{width:40px;height:40px;color:var(--accent)}
+[data-mode="dark"] .pack-all{color:var(--correct)}
+@media (max-width:600px){.kiosk-card.pack{padding:20px 12px}.pack-ico{width:40px;height:40px}.pack-item{gap:8px;padding:8px 10px}.pack-num{width:38px;height:38px}}
 .collab-chip{display:inline-block;padding:0 10px;border-radius:999px;border:2px solid var(--primary);color:var(--primary);font-weight:700;font-size:calc(14px * var(--scale));vertical-align:middle}
 .demo-h{margin:20px 0 4px;font-size:calc(22px * var(--scale))}
 
@@ -1542,6 +1563,20 @@ button.sp-slot{cursor:pointer}
 .kid-games legend{margin-bottom:8px}
 .kid-g{display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 14px 4px 6px;border-radius:14px;border:2px solid var(--line);background:var(--surface);font-weight:700;color:var(--ink)}
 .kid-g[aria-pressed="true"]{border-color:var(--primary);background:var(--primary-soft)}
+/* 學生題組視窗 */
+.pk-list li{align-items:flex-start}
+.pk-list li > span:first-child{display:flex;flex-direction:column;gap:4px}
+.pk-icons{display:flex;flex-wrap:wrap;gap:4px}.pk-icons .kid-ico{width:32px;height:32px}
+.pk-items{list-style:none;margin:6px 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
+.pk-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 10px;border:2px solid var(--line);border-radius:14px;background:var(--surface)}
+.pk-item .pk-txt{flex:1 1 180px;min-width:0;display:flex;flex-direction:column}
+.pk-item .pk-txt small{color:var(--muted);font-weight:700}
+.pk-item .row-actions{margin:0;gap:6px;flex-wrap:nowrap}.modal .pk-item .row-actions .btn,.modal .pk-list .row-actions .btn{flex:0 0 auto;min-width:56px}
+.pk-list .row-actions{gap:6px}
+.pk-mini .pk-item{padding:4px 10px}
+.pk-ord{text-align:left;padding:6px 14px}.pk-ord span{display:flex;flex-direction:column}.pk-ord small{color:var(--muted);font-weight:500}
+.pk-add{display:flex;flex-direction:column;gap:8px;padding:12px;border:2px dashed var(--line);border-radius:14px;margin-bottom:8px}
+.pk-add select{min-height:48px;font:inherit;font-size:18px;padding:4px 10px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
 .kid-ico{width:40px;height:40px;display:grid}.kid-ico svg{width:100%;height:100%}
 .kid-out{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
 .kid-qr{width:min(100%,260px);aspect-ratio:1;background:#fff;border-radius:12px;padding:8px;border:2px solid var(--line);flex:none}
@@ -2393,12 +2428,14 @@ let saveTimer = null;
 function saveSoon(){ setStatus('儲存中…'); clearTimeout(saveTimer); saveTimer = setTimeout(save, 500); }
 function setStatus(msg, warn){ const el = document.getElementById('save-status'); if(el){ el.textContent = msg; el.classList.toggle('warn', !!warn); } }
 
-const getSet = id => store.sets.find(s => s.id === id) || (demoCache || []).find(s => s.id === id) || (ui.kiosk && ui.kiosk.set && ui.kiosk.set.id === id ? ui.kiosk.set : null);
+const getSet = id => store.sets.find(s => s.id === id) || (demoCache || []).find(s => s.id === id) || (ui.kiosk && ui.kiosk.set && ui.kiosk.set.id === id ? ui.kiosk.set : null) || (ui.kiosk && ui.kiosk.sets ? Object.values(ui.kiosk.sets).find(s => s && s.id === id) || null : null);
 /* 學生連結（?play=分享編號&g=遊戲）：學生的平板打開就直接進入這份題庫，看不到老師專區
    題庫由 cloud.js 從雲端讀進來（不用登入），也會存一份在這台裝置，沒網路時還能玩 */
 const KIOSK_KEY = id => 'gamehouse-link-' + id;
 function kioskInit(){
   let q; try{ q = new URLSearchParams(location.search); }catch(e){ return; }
+  const pk = q.get('pack');
+  if(pk && /^[\w-]{3,200}$/.test(pk)){ packInit(pk); return; }
   const id = q.get('play'); if(!id || !/^[\w-]{3,200}$/.test(id)) return;
   const game = q.get('g') || 'random';
   ui.kiosk = {id, game: game === 'random' || GAMES.some(g => g[0] === game) ? game : 'random', set: null, state: 'loading'};
@@ -2427,22 +2464,101 @@ function kioskExit(){
   try{ history.replaceState(null, '', location.pathname); }catch(e){}
   go('home');
 }
+/* 題組（?pack=老師編號_題組編號）：老師把好幾個「題庫＋遊戲」打包成一份作業，共用一個連結與 QR code。
+   題組內容由 cloud.js 從雲端讀進來（packs/ 與每份題庫的 shared/），也存一份在這台裝置，沒網路時還能玩。
+   進度（完成了哪幾個）只記在這台裝置，換一天自動重新開始。 */
+const PACK_KEY = id => 'gamehouse-pack-' + id, PACK_PROG = id => 'gamehouse-pack-prog-' + id;
+const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); };
+function packInit(id){
+  ui.kiosk = {pack: true, id, data: null, sets: {}, set: null, cur: null, state: 'loading'};
+  try{ const c = JSON.parse(localStorage.getItem(PACK_KEY(id)) || 'null'); if(c && c.data){ ui.kiosk.data = c.data; ui.kiosk.sets = c.sets || {}; ui.kiosk.state = 'ok'; } }catch(e){}
+  ui.screen = 'kiosk';
+}
+// cloud.js 讀到雲端的題組後呼叫：data＝題組（null 表示讀不到），sets＝{分享編號: 題庫或 null}
+function packLoaded(data, sets, why){
+  const k = ui.kiosk; if(!k || !k.pack) return;
+  if(data){
+    const ss = {};
+    (data.items || []).forEach(it => { const s = sets && sets[it.sid]; if(s){ s.id = 'link-' + it.sid; delete s.share; ss[it.sid] = s; } else if(!sets || !(it.sid in sets)) ss[it.sid] = k.sets[it.sid] || null; });
+    k.data = data; k.sets = ss; k.state = 'ok';
+    try{ localStorage.setItem(PACK_KEY(k.id), JSON.stringify({data, sets: ss, at: Date.now()})); }catch(e){
+      try{ localStorage.setItem(PACK_KEY(k.id), JSON.stringify({data, sets: {}, at: Date.now()})); }catch(e2){}
+    }
+  } else if(!k.data) k.state = why || 'gone';
+  if(ui.screen === 'kiosk') render();
+}
+const packItems = () => (ui.kiosk && ui.kiosk.data && Array.isArray(ui.kiosk.data.items)) ? ui.kiosk.data.items : [];
+const packSig = () => packItems().map(it => it.sid + ':' + it.game).join('|');
+function packProg(){
+  const k = ui.kiosk; let p = null;
+  try{ p = JSON.parse(localStorage.getItem(PACK_PROG(k.id)) || 'null'); }catch(e){}
+  if(!p || p.sig !== packSig() || p.day !== todayStr()) p = {sig: packSig(), day: todayStr(), done: []};
+  return p;
+}
+function packSaveProg(p){ try{ localStorage.setItem(PACK_PROG(ui.kiosk.id), JSON.stringify(p)); }catch(e){} }
+// 這個活動能不能玩：題庫讀得到、遊戲還能玩（隨機遊戲至少要有一種）
+function packGame(it){
+  const s = ui.kiosk.sets[it.sid]; if(!s) return null;
+  if(it.game !== 'random' && gameOK(s, it.game)) return it.game;
+  const gs = randomGames(s); return gs.length ? gs[Math.floor(Math.random() * gs.length)] : null;
+}
+const packCan = it => { const s = ui.kiosk.sets[it.sid]; return !!s && (it.game !== 'random' && gameOK(s, it.game) || randomGames(s).length > 0); };
+// 依序：下一個要玩的是第一個還沒完成、打得開的活動
+function packNext(p){ const items = packItems(); for(let i = 0; i < items.length; i++){ if(!p.done.includes(i) && packCan(items[i])) return i; } return -1; }
+function packStart(i){
+  const k = ui.kiosk, items = packItems(), it = items[i]; if(!it) return;
+  const p = packProg(), seq = k.data.order !== 'free';
+  if(seq && i !== packNext(p) && !p.done.includes(i)) return;
+  const g = packGame(it); if(!g) return;
+  k.cur = i; ui.playStu = null; startPlayNow(k.sets[it.sid].id, g);
+}
+// 玩完一個活動（finish 呼叫）
+function packDone(){
+  const k = ui.kiosk; if(!k || !k.pack || k.cur == null) return;
+  const p = packProg(); if(!p.done.includes(k.cur)) p.done.push(k.cur); packSaveProg(p);
+}
+function packReset(){ packSaveProg({sig: packSig(), day: todayStr(), done: []}); render(); }
+function renderPackBody(){
+  const k = ui.kiosk, d = k.data, items = packItems(), p = packProg(), seq = d.order !== 'free', nx = packNext(p);
+  const can = items.filter(packCan).length, doneN = p.done.filter(i => items[i]).length;
+  const all = can > 0 && nx < 0;
+  const row = (it, i) => {
+    const s = k.sets[it.sid], ok = packCan(it), done = p.done.includes(i), lock = ok && !done && seq && i !== nx, next = ok && !done && i === nx;
+    const cls = 'pack-item' + (done ? ' is-done' : '') + (next ? ' is-next' : '') + (lock ? ' is-lock' : '') + (ok ? '' : ' is-gone');
+    const name = s ? s.name : (it.name || '題庫'), gname = it.game === 'random' ? '隨機遊戲' : gameName(it.game);
+    const state = !ok ? '打不開（老師可能停止了分享）' : done ? '完成了' : lock ? '先完成前面的' : next && seq ? '輪到這個' : '';
+    const inner = '<span class="pack-num" aria-hidden="true">'+(done ? I.check : (i+1))+'</span>'+
+      '<span class="pack-ico">'+(it.game === 'random' ? DICE_ICON : gameSvg(it.game))+'</span>'+
+      '<span class="pack-txt"><b>'+zyHTML(name || '')+'</b><small>'+esc(gname)+(state ? '・'+state : '')+'</small></span>';
+    const tap = ok && !lock;
+    return '<li>'+(tap ? '<button class="'+cls+'" data-act="pack-go" data-i="'+i+'" aria-label="第 '+(i+1)+' 個：'+esc(name||'')+'，'+esc(gname)+(state ? '，'+state : '')+'">'+inner+'</button>' : '<div class="'+cls+'" aria-disabled="true">'+inner+'</div>')+'</li>';
+  };
+  return '<div class="kiosk-card pack">'+
+    '<h2 class="kiosk-name">'+zyHTML(d.name || '題組')+'</h2>'+
+    '<p class="pack-sub">'+(seq ? '一個一個完成' : '自己選要先玩哪一個')+'・完成 '+doneN+'／'+items.length+'</p>'+
+    (all ? '<p class="pack-all" role="status">'+I.star+'全部完成了！'+I.star+'</p>' : '')+
+    '<ol class="pack-list">'+items.map(row).join('')+'</ol>'+
+    (all ? '<button class="btn big secondary" data-act="pack-reset">重新開始</button>'
+      : nx >= 0 ? '<button class="btn big primary kiosk-go" data-act="pack-go" data-i="'+nx+'">'+(doneN ? '繼續玩' : '開始玩')+I.next+'</button>' : '')+
+    '</div>';
+}
 function renderKiosk(){
   const k = ui.kiosk || {}, set = k.set;
-  const body = set ? (() => {
+  const body = k.pack && k.data ? renderPackBody() : set ? (() => {
       const rnd = k.game === 'random' || !gameOK(set, k.game);
       return '<div class="kiosk-card"><span class="chip subj-'+subjKey(set.subject)+'">'+esc(set.subject || '')+'</span>'+
         '<h2 class="kiosk-name">'+zyHTML(set.name || '')+'</h2>'+
         '<div class="kiosk-game"><span class="g-ico">'+(rnd ? DICE_ICON : gameSvg(k.game))+'</span><span>'+(rnd ? '隨機遊戲' : gameName(k.game))+'</span></div>'+
         '<button class="btn big primary kiosk-go" data-act="kiosk-go">開始玩'+I.next+'</button></div>';
     })() : k.state === 'loading' ? '<div class="kiosk-card"><p class="kiosk-wait" role="status">正在打開題庫…</p></div>'
-    : '<div class="kiosk-card"><p class="kiosk-wait" role="status">'+(k.state === 'offline' ? '目前沒有網路，連上網路後再打開一次。' : '找不到這份題庫，可能已經停止分享。請老師重新產生連結。')+'</p></div>';
+    : '<div class="kiosk-card"><p class="kiosk-wait" role="status">'+(k.state === 'offline' ? '目前沒有網路，連上網路後再打開一次。' : (k.pack ? '找不到這份題組，可能已經停止分享。請老師重新產生連結。' : '找不到這份題庫，可能已經停止分享。請老師重新產生連結。'))+'</p></div>';
   app.innerHTML = '<div class="screen kiosk">'+
     '<header class="topbar"><div class="brand">'+LOGO+'<h1>步步學</h1></div>'+
     '<div class="top-actions">'+(fsSupported()?'<button class="btn ghost" data-act="fullscreen" aria-label="'+(fsEl()?'離開全螢幕':'全螢幕')+'">'+I.full+'<span class="fs-t">'+(fsEl()?'離開全螢幕':'全螢幕')+'</span></button>':'')+'</div></header>'+
     body+
     '<div class="kiosk-foot"><button class="btn small ghost" data-act="kiosk-exit">老師：離開學生模式</button></div></div>';
   const g = app.querySelector('.kiosk-go'); if(g) try{ g.focus({preventScroll:true}); }catch(e){}
+  if(k.pack) k.cur = null;
 }
 // 試玩範例：新裝置還沒有任何題庫時，首頁先放幾份內建範例可以直接玩（不放進「我的題庫」、不用網路）
 let demoCache = null;
@@ -6498,6 +6614,7 @@ function finish(){
   store.records.unshift(rec);
   store.records = store.records.slice(0, RECS_MAX);
   save();
+  packDone();
   play.sticker = STICKERS[Math.floor(Math.random()*STICKERS.length)];
   go('end');
 }
@@ -6507,7 +6624,10 @@ function renderEnd(){
     '<div class="sticker" aria-hidden="true">'+play.sticker+'</div>'+
     '<h2>太棒了！</h2><p>'+(play.game === 'match' ? '你連好了 '+n+' 組' : play.game === 'mem' ? '你找到了 '+n+' 對' : play.game === 'sort' ? '你分好了 '+n+' 張卡片' : play.game === 'label' ? '你標好了 '+n+' 個名稱' : play.game === 'spot' ? '你找到了 '+n+' 個地方' : play.game === 'trace' ? '你寫好了 '+n+' 個字詞' : play.game === 'spell' ? '你拼好了 '+n+' 個字詞' : play.game === 'sent' ? '你完成了 '+n+' 個句子' : play.game === 'box' ? '你完成了 '+n+' 張卡片' : play.game === 'scene' ? '你完成了 '+n+' 個情境' : '你完成了 '+n+' 題')+'，得到一張貼紙。</p>'+
     '<div class="end-stars" aria-hidden="true">'+Array(n).fill(I.star).join('')+'</div>'+
-    '<div class="end-actions"><button class="btn big primary" data-act="again">再玩一次</button><button class="btn big secondary" data-act="home">'+(ui.kiosk ? '回到開始' : '選其他題庫')+'</button></div></div>';
+    (ui.kiosk && ui.kiosk.pack ? (() => { const nx = packNext(packProg());
+      return '<div class="end-actions">'+(nx >= 0 ? '<button class="btn big primary" data-act="pack-go" data-i="'+nx+'">下一個'+I.next+'</button><button class="btn big secondary" data-act="again">再玩一次</button><button class="btn big secondary" data-act="home">回到題組</button>'
+        : '<button class="btn big primary" data-act="home">回到題組</button><button class="btn big secondary" data-act="again">再玩一次</button>')+'</div></div>'; })()
+    : '<div class="end-actions"><button class="btn big primary" data-act="again">再玩一次</button><button class="btn big secondary" data-act="home">'+(ui.kiosk ? '回到開始' : '選其他題庫')+'</button></div></div>');
   fanfare();
   speak('太棒了！');
   confetti();
@@ -6702,7 +6822,7 @@ function restoreTrash(id){
 async function clearDevice(){
   const keep = {};
   Object.keys(store).forEach(k => { if(k !== 'sets' && k !== 'records' && k !== 'trash' && k !== 'settings' && k !== 'students') keep[k] = store[k]; });
-  delete keep.students; delete keep.recDrop; delete keep.recClearedAt; delete keep.groups; delete keep.classes;
+  delete keep.students; delete keep.recDrop; delete keep.recClearedAt; delete keep.groups; delete keep.classes; delete keep.packs;
   store = Object.assign(keep, {sets: [], records: [], trash: [], students: [], settings: Object.assign({}, store.settings, {students: ''})});
   ui.lastDel = null; ui.editId = null;
   try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){}
@@ -8260,6 +8380,8 @@ app.addEventListener('click', e => {
     case 'gate-pin': gateCheckPin(); break;
     case 'home': ui.unlocked = false; go(ui.kiosk ? 'kiosk' : 'home'); break;
     case 'kiosk-go': kioskStart(); break;
+    case 'pack-go': packStart(+b.dataset.i); break;
+    case 'pack-reset': packReset(); break;
     case 'kiosk-exit': if(gateNeeded()){ ui.gateThen = 'kiosk-exit'; gateModal(); } else kioskExit(); break;
     case 'pick': pick(+b.dataset.i); break;
     case 'say': { const op = play.opts[+b.dataset.i]; speak(optSpeech(op), null); break; }
@@ -8475,7 +8597,7 @@ document.addEventListener('keydown', e => {
 });
 
 // 給雲端同步（cloud.js）用的介面
-window.gameHouse = { getStore: () => store, save, render, kioskId: () => ui.kiosk && ui.kiosk.id, kioskLoaded, gameList: s => kioskGames(s).map(g => [g, gameName(g)]), randomOK: s => randomGames(s).length > 0, gameSvg, DICE_ICON, toTrash, clearDevice, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, GAMES: GAMES.map(g => [g[0], g[1]]), uid, freshSamples, sampleKey };
+window.gameHouse = { getStore: () => store, save, render, kioskId: () => ui.kiosk && !ui.kiosk.pack && ui.kiosk.id, kioskLoaded, packId: () => ui.kiosk && ui.kiosk.pack && ui.kiosk.id, packItems: () => packItems().slice(), packLoaded, gameName, gameList: s => kioskGames(s).map(g => [g, gameName(g)]), randomOK: s => randomGames(s).length > 0, gameSvg, DICE_ICON, toTrash, clearDevice, setStatus, screen: () => ui.screen, SUBJECTS, GRADES, GAMES: GAMES.map(g => [g[0], g[1]]), uid, freshSamples, sampleKey };
 load();
 kioskInit();
 render();

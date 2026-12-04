@@ -103,6 +103,19 @@ service cloud.firestore {
       }
     }
 
+    // 學生題組（編號＝老師編號_題組編號）：好幾個「題庫＋遊戲」共用一個學生連結
+    // 知道連結的人不用登入就能讀一份；只放活動清單，題目內容在 shared/ 的學生連結副本
+    match /packs/{pid} {
+      function packOK() { return request.resource.data.ownerUid == me()
+        && request.resource.data.items is list && request.resource.data.items.size() <= 12
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60; }
+      allow get: if true;
+      allow list: if signedIn() && resource.data.ownerUid == me();
+      allow create: if signedIn() && pid.matches(me() + '_.+') && packOK();
+      allow update: if signedIn() && resource.data.ownerUid == me() && packOK();
+      allow delete: if signedIn() && (resource.data.ownerUid == me() || isAdmin());
+    }
+
     // 分享給指定老師的通知（依對方的 Gmail 分資料夾）
     match /shareTo/{email}/items/{sid} {
       allow read, delete: if signedIn() && (myEmail() == email || resource.data.ownerUid == me());
